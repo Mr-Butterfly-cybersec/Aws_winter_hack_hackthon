@@ -68,6 +68,8 @@ Then copy `frontend/.env.example` to `frontend/.env`, paste the SAM outputs (`Ap
 - **Amazon S3** — Encrypted private bucket for PDFs, scans & member photos (presigned URLs)
 - **Amazon SNS** — Transactional SMS reminders & Emergency SOS broadcasts
 - **Amazon API Gateway (HTTP API v2)** & **AWS Lambda (Node.js 22)**
+- **Amazon Bedrock Data Automation (BDA) & Bedrock Converse** — Lab report & prescription extraction (`POST /records/extract`, `GET /records/extract/{jobId}`) with `apac.amazon.nova-lite-v1:0` fallback
+- **SMTP (Nodemailer)** — Direct HTML email alerts & family health summary reports (`POST /alerts/email`, `POST /reports/email`) with 24-hour S3 presigned attachment links
 - **Amazon Lex V2** — Voice interpretation (`en_IN` & `hi_IN`)
 - **Alexa Skills Kit** — `/alexa/webhook` voice skill endpoint
 - **AWS Amplify Hosting** — Continuous frontend deployment (`amplify.yml` at repo root, `appRoot: frontend`)
