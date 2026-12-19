@@ -1,59 +1,71 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  Ashwini Kumar Shivir (ASH) — Plug-and-play AWS serverless backend.
-  Provides Cognito Auth, DynamoDB single-table storage, S3 document/photo uploads,
-  HTTP API Gateway, SNS SMS & SOS alerts, Amazon Lex V2 voice handler, and Alexa Skill webhook.
+  Ashwini Kumar Shivir (ASH) - Plug-and-play AWS Serverless Backend.
+  100% Native Visual Wiring in AWS Infrastructure Composer + Amplify Ready.
 
 Parameters:
   StageName:
     Type: String
     Default: dev
-    AllowedValues: [dev, staging, prod]
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+    Description: Deployment stage name
+
   AllowedOrigin:
     Type: String
     Default: '*'
-    Description: Amplify app URL or http://localhost:5173 (restrict in prod)
+    Description: Amplify app URL (e.g., https://main.xxxx.amplifyapp.net) or http://localhost:5173
+
+  DefaultHouseholdId:
+    Type: String
+    Default: demo-household
+    Description: Fallback household ID used by alexa.mjs when Alexa Account Linking is not configured
+
   LexBotId:
     Type: String
     Default: ''
     Description: Optional Amazon Lex V2 Bot ID (leave blank until Lex bot is created)
+
   LexBotAliasId:
     Type: String
     Default: ''
     Description: Optional Amazon Lex V2 Bot Alias ID
+
   LexLocaleId:
     Type: String
     Default: en_IN
-    Description: Amazon Lex V2 locale (en_IN or hi_IN)
+    Description: Amazon Lex V2 default locale (en_IN or hi_IN)
 
 Globals:
   Function:
-    Runtime: nodejs20.x
+    Runtime: nodejs22.x
+    Architectures:
+      - arm64
     Timeout: 15
-    MemorySize: 256
-    Architectures: [x86_64]
+    MemorySize: 512
+    Tracing: Active
     Environment:
       Variables:
-        TABLE_NAME: !Ref AshHealthTable
-        BUCKET_NAME: !Ref AshDocumentsBucket
-        ALERTS_TOPIC_ARN: !Ref AshAlertsTopic
         ALLOWED_ORIGIN: !Ref AllowedOrigin
-        LEX_BOT_ID: !Ref LexBotId
-        LEX_BOT_ALIAS_ID: !Ref LexBotAliasId
-        LEX_LOCALE_ID: !Ref LexLocaleId
         DEMO_MODE: 'false'
 
 Resources:
   # =========================================================
-  # 1. Amazon Cognito — Authentication & Household Scoping
+  # 1. Amazon Cognito - Authentication & Household Scoping
   # =========================================================
   AshUserPool:
     Type: AWS::Cognito::UserPool
     Properties:
       UserPoolName: !Sub ash-users-${StageName}
-      UsernameAttributes: [email]
-      AutoVerifiedAttributes: [email]
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
       Policies:
         PasswordPolicy:
           MinimumLength: 8
@@ -81,11 +93,12 @@ Resources:
         - ALLOW_USER_SRP_AUTH
         - ALLOW_USER_PASSWORD_AUTH
         - ALLOW_REFRESH_TOKEN_AUTH
-      SupportedIdentityProviders: [COGNITO]
+      SupportedIdentityProviders:
+        - COGNITO
       PreventUserExistenceErrors: ENABLED
 
   # =========================================================
-  # 2. Amazon DynamoDB — Single-Table Household Health Store
+  # 2. Amazon DynamoDB - Single-Table Household Health Store
   # =========================================================
   AshHealthTable:
     Type: AWS::DynamoDB::Table
@@ -94,6 +107,8 @@ Resources:
       BillingMode: PAY_PER_REQUEST
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
       AttributeDefinitions:
         - AttributeName: PK
           AttributeType: S
@@ -119,7 +134,7 @@ Resources:
             ProjectionType: ALL
 
   # =========================================================
-  # 3. Amazon S3 — Lab Reports, Prescriptions & Member Photos
+  # 3. Amazon S3 - Lab Reports, Prescriptions & Member Photos
   # =========================================================
   AshDocumentsBucket:
     Type: AWS::S3::Bucket
@@ -134,15 +149,25 @@ Resources:
         BlockPublicPolicy: true
         IgnorePublicAcls: true
         RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: AutoExpireDemoUploadsAfter90Days
+            Status: Enabled
+            ExpirationInDays: 90
       CorsConfiguration:
         CorsRules:
-          - AllowedHeaders: ['*']
-            AllowedMethods: [GET, PUT, HEAD]
-            AllowedOrigins: [!Ref AllowedOrigin]
+          - AllowedHeaders:
+              - '*'
+            AllowedMethods:
+              - GET
+              - PUT
+              - HEAD
+            AllowedOrigins:
+              - !Ref AllowedOrigin
             MaxAge: 3600
 
   # =========================================================
-  # 4. Amazon SNS — SMS Reminders & Emergency SOS Topic
+  # 4. Amazon SNS - SMS Reminders & Emergency SOS Topic
   # =========================================================
   AshAlertsTopic:
     Type: AWS::SNS::Topic
@@ -158,9 +183,19 @@ Resources:
     Properties:
       StageName: !Ref StageName
       CorsConfiguration:
-        AllowOrigins: [!Ref AllowedOrigin]
-        AllowHeaders: [Authorization, Content-Type, X-Household-Id]
-        AllowMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+          - X-Household-Id
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+          - OPTIONS
         MaxAge: 600
       Auth:
         DefaultAuthorizer: CognitoJwt
@@ -171,15 +206,32 @@ Resources:
               issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${AshUserPool}
               audience:
                 - !Ref AshUserPoolClient
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
+        DetailedMetricsEnabled: false
+      RouteSettings:
+        "POST /alerts/send":
+          ThrottlingBurstLimit: 2
+          ThrottlingRateLimit: 1
+        "POST /alerts/sos":
+          ThrottlingBurstLimit: 2
+          ThrottlingRateLimit: 1
+        "POST /voice/interpret":
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
 
   # =========================================================
-  # 6. Lambda Handlers (Plug-and-Play Modular Functions)
+  # 6. Lambda Handlers (Explicit Per-Function Env + Policy = Clean Wires!)
   # =========================================================
   HouseholdFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: .
       Handler: src/handlers/household.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AshHealthTable
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref AshHealthTable
@@ -202,6 +254,9 @@ Resources:
     Properties:
       CodeUri: .
       Handler: src/handlers/crud.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AshHealthTable
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref AshHealthTable
@@ -230,6 +285,12 @@ Resources:
             ApiId: !Ref AshHttpApi
             Path: /{entity}/{id}
             Method: PUT
+        PatchEntity:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AshHttpApi
+            Path: /{entity}/{id}
+            Method: PATCH
         DeleteEntity:
           Type: HttpApi
           Properties:
@@ -242,6 +303,9 @@ Resources:
     Properties:
       CodeUri: .
       Handler: src/handlers/analytics.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AshHealthTable
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref AshHealthTable
@@ -258,6 +322,10 @@ Resources:
     Properties:
       CodeUri: .
       Handler: src/handlers/uploads.handler
+      Environment:
+        Variables:
+          BUCKET_NAME: !Ref AshDocumentsBucket
+          UPLOADS_BUCKET: !Ref AshDocumentsBucket
       Policies:
         - S3CrudPolicy:
             BucketName: !Ref AshDocumentsBucket
@@ -280,16 +348,20 @@ Resources:
     Properties:
       CodeUri: .
       Handler: src/handlers/alerts.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AshHealthTable
+          ALERTS_TOPIC_ARN: !Ref AshAlertsTopic
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref AshHealthTable
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AshAlertsTopic.TopicName
         - Statement:
-            # AWS SNS direct SMS publishing to PhoneNumber requires Resource: '*'
             - Sid: DirectSmsPublish
               Effect: Allow
-              Action: [sns:Publish]
+              Action:
+                - sns:Publish
               Resource: '*'
       Events:
         SendAlert:
@@ -316,15 +388,22 @@ Resources:
     Properties:
       CodeUri: .
       Handler: src/handlers/lex.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AshHealthTable
+          LEX_BOT_ID: !Ref LexBotId
+          LEX_BOT_ALIAS_ID: !Ref LexBotAliasId
+          LEX_LOCALE_ID: !Ref LexLocaleId
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref AshHealthTable
         - Statement:
-            - Effect: Allow
+            - Sid: ScopedLexV2Access
+              Effect: Allow
               Action:
                 - lex:RecognizeText
                 - lex:RecognizeUtterance
-              Resource: '*'
+              Resource: !Sub arn:aws:lex:${AWS::Region}:${AWS::AccountId}:bot-alias/*
       Events:
         InterpretVoice:
           Type: HttpApi
@@ -338,8 +417,12 @@ Resources:
     Properties:
       CodeUri: .
       Handler: src/handlers/alexa.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AshHealthTable
+          DEFAULT_HOUSEHOLD_ID: !Ref DefaultHouseholdId
       Policies:
-        - DynamoDBCrudPolicy:
+        - DynamoDBReadPolicy:
             TableName: !Ref AshHealthTable
       Events:
         AlexaWebhook:
@@ -355,21 +438,31 @@ Outputs:
   ApiEndpoint:
     Description: HTTP API Gateway base URL (set as VITE_API_BASE_URL in Amplify)
     Value: !Sub https://${AshHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}
+
+  AwsRegion:
+    Description: AWS Region (set as VITE_AWS_REGION in Amplify)
+    Value: !Ref AWS::Region
+
   UserPoolId:
-    Description: Cognito User Pool ID (set as VITE_COGNITO_USER_POOL_ID)
+    Description: Cognito User Pool ID (set as VITE_COGNITO_USER_POOL_ID in Amplify)
     Value: !Ref AshUserPool
+
   UserPoolClientId:
-    Description: Cognito App Client ID (set as VITE_COGNITO_CLIENT_ID)
+    Description: Cognito App Client ID (set as VITE_COGNITO_CLIENT_ID in Amplify)
     Value: !Ref AshUserPoolClient
+
   TableName:
     Description: DynamoDB table name
     Value: !Ref AshHealthTable
+
   DocumentsBucketName:
     Description: S3 bucket for lab reports, prescriptions, and member photos
     Value: !Ref AshDocumentsBucket
+
   AlertsTopicArn:
     Description: SNS topic ARN for reminders and SOS alerts
     Value: !Ref AshAlertsTopic
+
   AlexaWebhookUrl:
     Description: Paste into Alexa Developer Console -> Endpoint (HTTPS)
     Value: !Sub https://${AshHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}/alexa/webhook

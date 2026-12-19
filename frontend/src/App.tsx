@@ -17,7 +17,8 @@ import {
 } from 'lucide-react'
 import { BrandMark } from './components/ui/BrandMark'
 import { FloatingBubbles } from './components/ui/FloatingBubbles'
-import { ashApi } from './services/api'
+import { ashApi, configureAuthTokenProvider, setActiveHouseholdId } from './services/api'
+import { getIdToken, restoreSession, signIn, signOut } from './services/auth'
 import { Field, Input, Modal } from './components/ui/primitives'
 import { LoginView } from './components/LoginView'
 import { AccessibilityModal } from './components/AccessibilityModal'
@@ -125,6 +126,7 @@ export default function App() {
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     try {
+      if (ashApi.isEnabled()) return Boolean(restoreSession())
       return localStorage.getItem(AUTH_KEY) === 'true'
     } catch {
       return false
@@ -197,6 +199,18 @@ export default function App() {
   const [photoEditMember, setPhotoEditMember] = useState<FamilyMember | null>(null)
   const [emergencyMemberId, setEmergencyMemberId] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+
+  // Restore a Cognito session and attach the auth token provider before any API call
+  useEffect(() => {
+    if (!ashApi.isEnabled()) return
+    const session = restoreSession()
+    if (!session) {
+      setIsAuthenticated(false)
+      return
+    }
+    configureAuthTokenProvider(getIdToken)
+    setActiveHouseholdId(session.householdId)
+  }, [])
 
   useEffect(() => {
     try {
@@ -305,9 +319,29 @@ export default function App() {
           theme={prefs.theme}
           font={prefs.font}
           textSize={prefs.textSize}
+          awsMode={ashApi.isEnabled()}
           onOpenSettings={() => setOpenSettings(true)}
           onLanguageChange={prefs.setLanguage}
-          onLogin={() => {
+          onLogin={async (email, password) => {
+            if (ashApi.isEnabled()) {
+              if (!email || !password) {
+                throw new Error(
+                  prefs.language === 'hi'
+                    ? 'कृपया Cognito ईमेल और पासवर्ड दर्ज करें।'
+                    : 'Enter your Cognito email and password.'
+                )
+              }
+              const session = await signIn(email, password)
+              configureAuthTokenProvider(getIdToken)
+              setActiveHouseholdId(session.householdId)
+              setIsAuthenticated(true)
+              notify(
+                prefs.language === 'hi'
+                  ? 'AWS वर्कस्पेस में साइन इन हो गया।'
+                  : 'Signed in to AWS workspace.'
+              )
+              return
+            }
             setIsAuthenticated(true)
             notify(
               prefs.language === 'hi'
@@ -574,7 +608,10 @@ export default function App() {
           <SidebarMenuButton
             icon={<LogOut className="h-4 w-4" strokeWidth={1.65} />}
             label={t.signOut}
-            onClick={() => setIsAuthenticated(false)}
+            onClick={() => {
+              signOut()
+              setIsAuthenticated(false)
+            }}
           />
         </SidebarFooter>
       </Sidebar>

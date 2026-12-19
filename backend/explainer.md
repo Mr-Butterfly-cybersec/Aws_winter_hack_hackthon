@@ -17,6 +17,8 @@ Every item below was audited and fixed across both frontend and backend before h
 | **Amazon SNS (SMS & SOS)** | Dedicated `SNSPublishMessagePolicy` on topic + `DirectSmsPublish` IAM statement for `+91` phone numbers, every dispatch logged to DynamoDB `ALERTLOG#` | Verified |
 | **Amazon Lex V2 (EN / HI)** | Uses `LEX_BOT_ID` / `LEX_BOT_ALIAS_ID`, supports `en_IN` & `hi_IN`, gracefully falls back to saving the note in DynamoDB if a Lex locale isn't built yet | Fixed & Verified |
 | **Alexa Webhook** | `/alexa/webhook` sets `Authorizer: NONE` for direct Alexa Skills Kit calls; handles `LaunchRequest`, `CheckMedicinesIntent`, `EmergencyHelpIntent` | Verified |
+| **Abuse Protection** | HTTP API default throttle `5 req/s` (burst `10`); cost-sensitive routes (`/alerts/send`, `/alerts/sos`, `/voice/interpret`) capped at `1 req/s` (burst `2`); explicit unauthenticated `OPTIONS /{proxy+}` preflight route; Cognito email verification on self sign-up | Fixed & Verified |
+| **Frontend Cognito Auth** | Raw Cognito `USER_PASSWORD_AUTH` sign-in, token storage + refresh, Bearer token injection, household scoping (`src/services/auth.ts`) | Fixed & Verified |
 | **Frontend Sync** | ALL 10 collections (`members`, `medicines`, `records`, `doctors`, `allergies`, `conditions`, `cycles`, `alerts`, `alertLogs`, `notes`) + `householdName` persist in `localStorage` (demo mode) AND auto-hydrate/sync via `ashApi` when `VITE_USE_AWS_BACKEND=true` | Fixed & Verified |
 | **Live Analytics** | Adding, toggling, or deleting medicines immediately updates `Medication adherence` (`Today` bar). Adding or deleting records immediately updates `Records by member`. Server `GET /analytics` matches the same logic | Verified |
 | **Git Hygiene** | `.gitignore` excludes `.aws-sam/`, `samconfig.toml`, `backend/node_modules/`, `.env`, `.agents/` | Fixed & Verified |
@@ -134,7 +136,7 @@ Run `npm run dev` — the app automatically hydrates and syncs with DynamoDB, S3
 ### Step 5: Deploy Frontend to AWS Amplify
 1. Open **AWS Console → AWS Amplify → Create new app → Host web app**.
 2. Connect GitHub repository `Aws_winter_hack_hackthon`, branch `main`.
-3. Amplify automatically reads `amplify.yml` (`npm ci` → `npm run build` → `dist/`).
+3. Select **My app is a monorepo** and set **App root** to `frontend` (Amplify reads the root `amplify.yml`, which runs `npm ci` → `npm run build` → `dist/`).
 4. Add the exact `VITE_*` env vars from `.env` in **Amplify → Environment variables**.
 5. After deploy, lock down CORS in SAM:
    ```bash
@@ -146,14 +148,13 @@ Run `npm run dev` — the app automatically hydrates and syncs with DynamoDB, S3
 ## 5. Service-by-Service Activation Notes
 
 ### Amazon Cognito Login Wiring
-Replace the demo button in `src/components/LoginView.tsx` with `amazon-cognito-identity-js` or `aws-amplify`. Right after authentication succeeds, call:
-```ts
-import { configureAuthTokenProvider, setActiveHouseholdId } from './services/api'
+The frontend signs in and registers directly against Cognito via `frontend/src/services/auth.ts` (no extra npm packages).
 
-configureAuthTokenProvider(() => idToken)
-setActiveHouseholdId(userAttributes['custom:householdId'] || userSub)
-```
-Then let the user enter or confirm their **Household Name** (built-in via **Rename household** in the sidebar -> `PUT /household`).
+1. Open **AWS Console → Amazon Cognito → User pools → `ash-users-dev`**. Self sign-up is enabled (`AdminCreateUserConfig.AllowAdminCreateUserOnly: false`) with email verification.
+2. In the login screen, click **Create an account**, enter email + password (8+ chars, uppercase, lowercase, number), then enter the email verification code.
+3. The app receives ID/access/refresh tokens, attaches `Authorization: Bearer <idToken>`, sets `X-Household-Id` from `custom:householdId` (or `sub`), and auto-refreshes expired tokens.
+4. Optional fallback for demos: create a user manually in **Users → Create user**, set a permanent password, and mark the email verified.
+5. The household name is editable in the sidebar (**Rename household** → `PUT /household`).
 
 ### Amazon Lex V2 (Voice Input — English & Hindi)
 1. Open **AWS Console → Amazon Lex → Create bot**.

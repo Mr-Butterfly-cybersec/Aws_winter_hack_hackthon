@@ -15,7 +15,7 @@
 ```
 .
 ├── frontend/     # React 19 + Vite + Tailwind v4 + Recharts/shadcn UI
-├── backend/      # AWS SAM template.yaml, Node.js 20 Lambda handlers & explainer.md
+├── backend/      # AWS SAM template.yaml, Node.js 22 Lambda handlers & explainer.md
 ├── assets/       # Brand logos (light & dark), family demo portraits & UI.md
 └── README.md     # You are here
 ```
@@ -67,7 +67,7 @@ Then copy `frontend/.env.example` to `frontend/.env`, paste the SAM outputs (`Ap
 - **Amazon DynamoDB** — Single-table household store (`PAY_PER_REQUEST`, PITR enabled)
 - **Amazon S3** — Encrypted private bucket for PDFs, scans & member photos (presigned URLs)
 - **Amazon SNS** — Transactional SMS reminders & Emergency SOS broadcasts
-- **Amazon API Gateway (HTTP API v2)** & **AWS Lambda (Node.js 20)**
+- **Amazon API Gateway (HTTP API v2)** & **AWS Lambda (Node.js 22)**
 - **Amazon Lex V2** — Voice interpretation (`en_IN` & `hi_IN`)
 - **Alexa Skills Kit** — `/alexa/webhook` voice skill endpoint
-- **AWS Amplify Hosting** — Continuous frontend deployment (`frontend/amplify.yml`)
+- **AWS Amplify Hosting** — Continuous frontend deployment (`amplify.yml` at repo root, `appRoot: frontend`)

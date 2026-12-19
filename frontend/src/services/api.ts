@@ -27,10 +27,10 @@ export type EntityName =
   | 'alerts'
   | 'notes'
 
-let authTokenProvider: () => string | null = () => null
+let authTokenProvider: () => Promise<string | null> | string | null = () => null
 let activeHouseholdId = 'demo-household'
 
-export function configureAuthTokenProvider(fn: () => string | null) {
+export function configureAuthTokenProvider(fn: () => Promise<string | null> | string | null) {
   authTokenProvider = fn
 }
 
@@ -39,7 +39,7 @@ export function setActiveHouseholdId(id: string) {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = authTokenProvider()
+  const token = await authTokenProvider()
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'X-Household-Id': activeHouseholdId,

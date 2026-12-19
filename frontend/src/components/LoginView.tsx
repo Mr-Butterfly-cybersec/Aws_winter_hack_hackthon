@@ -4,6 +4,7 @@ import { Button, Field, Input, SurfaceCard } from './ui/primitives'
 import { BrandLogoIcon, BrandMark } from './ui/BrandMark'
 import { FloatingBubbles } from './ui/FloatingBubbles'
 import type { FontChoice, Language, TextSizeChoice, ThemeMode } from '../types/health'
+import { confirmSignUp, resendConfirmationCode, signUp } from '../services/auth'
 
 interface LoginViewProps {
   t: Record<string, string>
@@ -11,24 +12,111 @@ interface LoginViewProps {
   theme: ThemeMode
   font: FontChoice
   textSize: TextSizeChoice
+  awsMode?: boolean
   onOpenSettings: () => void
   onLanguageChange: (lang: Language) => void
-  onLogin: (email: string) => void
+  onLogin: (email: string, password: string) => void | Promise<void>
 }
 
 export function LoginView({
   t,
   language,
+  awsMode = false,
   onOpenSettings,
   onLanguageChange,
   onLogin,
 }: LoginViewProps) {
-  const [email, setEmail] = useState('ananya.sharma@ash.demo')
-  const [password, setPassword] = useState('••••••••••••')
+  const [mode, setMode] = useState<'signin' | 'signup' | 'confirm'>('signin')
+  const [email, setEmail] = useState(awsMode ? '' : 'ananya.sharma@ash.demo')
+  const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const switchMode = (next: 'signin' | 'signup' | 'confirm') => {
+    setMode(next)
+    setError(null)
+    setNotice(null)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    onLogin(email.trim() || 'ananya.sharma@ash.demo')
+    setError(null)
+    setNotice(null)
+
+    if (mode !== 'confirm' && !email.trim()) {
+      setError(language === 'hi' ? 'कृपया ईमेल दर्ज करें।' : 'Enter your email address.')
+      return
+    }
+    if ((mode === 'signin' && awsMode) || mode === 'signup') {
+      if (!password) {
+        setError(language === 'hi' ? 'कृपया पासवर्ड दर्ज करें।' : 'Enter your password.')
+        return
+      }
+    }
+    if (mode === 'confirm' && !code.trim()) {
+      setError(
+        language === 'hi'
+          ? 'कृपया ईमेल में मिला सत्यापन कोड दर्ज करें।'
+          : 'Enter the verification code from your email.'
+      )
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      if (mode === 'signup') {
+        const result = await signUp(email.trim(), password)
+        if (result.needsConfirmation) {
+          setMode('confirm')
+          setCode('')
+          setNotice(
+            `We sent a verification code to ${result.destination || email.trim()}. Check your inbox (and spam).`
+          )
+          return
+        }
+        await onLogin(email.trim(), password)
+        return
+      }
+
+      if (mode === 'confirm') {
+        await confirmSignUp(email.trim(), code.trim())
+        await onLogin(email.trim(), password)
+        return
+      }
+
+      await onLogin(email.trim() || 'ananya.sharma@ash.demo', password)
+    } catch (err) {
+      if (
+        mode === 'signin' &&
+        awsMode &&
+        err instanceof Error &&
+        /not confirmed|UserNotConfirmed/i.test(err.message)
+      ) {
+        setMode('confirm')
+        setCode('')
+        setNotice(`Your account needs verification. Enter the code sent to ${email.trim()}.`)
+        return
+      }
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleResend = async () => {
+    setError(null)
+    setNotice(null)
+    setSubmitting(true)
+    try {
+      const destination = await resendConfirmationCode(email.trim())
+      setNotice(`A new verification code was sent to ${destination || email.trim()}.`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not resend the code. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -137,10 +225,24 @@ export function LoginView({
         <section className="panel-enter">
           <SurfaceCard className="p-6 sm:p-8">
             <h2 className="font-editorial text-[30px] leading-[36px] text-[var(--color-text)]">
-              {t.signIn}
+              {mode === 'signin'
+                ? t.signIn
+                : mode === 'signup'
+                  ? language === 'hi'
+                    ? 'खाता बनाएँ'
+                    : 'Create account'
+                  : language === 'hi'
+                    ? 'ईमेल सत्यापित करें'
+                    : 'Verify your email'}
             </h2>
             <p className="mt-2 text-[14px] leading-[20px] text-[var(--color-muted-text)]">
-              {t.demoHint}
+              {mode === 'signin'
+                ? t.demoHint
+                : mode === 'signup'
+                  ? language === 'hi'
+                    ? 'AWS वर्कस्पेस के लिए अपने ईमेल से पंजीकरण करें।'
+                    : 'Register with your email to use the AWS-backed workspace.'
+                  : `Enter the code sent to ${email || 'your email'} to activate your account.`}
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 grid gap-4">
@@ -150,26 +252,124 @@ export function LoginView({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="bg-[var(--color-background)]"
-                />
-              </Field>
-              <Field label={t.passwordLabel}>
-                <Input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="email"
+                  readOnly={mode === 'confirm'}
                   className="bg-[var(--color-background)]"
                 />
               </Field>
 
-              <Button type="submit" size="lg" className="mt-2 w-full justify-between px-5">
-                <span>{t.enterDemo}</span>
+              {mode !== 'confirm' ? (
+                <Field label={t.passwordLabel}>
+                  <Input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    className="bg-[var(--color-background)]"
+                  />
+                </Field>
+              ) : (
+                <Field label={language === 'hi' ? 'सत्यापन कोड' : 'Verification code'}>
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="123456"
+                    autoComplete="one-time-code"
+                    className="bg-[var(--color-background)]"
+                  />
+                </Field>
+              )}
+
+              {mode === 'signup' && (
+                <p className="text-[12px] leading-[18px] text-[var(--color-text-secondary)]">
+                  Use at least 8 characters with uppercase, lowercase, and a number.
+                </p>
+              )}
+
+              <Button
+                type="submit"
+                size="lg"
+                disabled={submitting}
+                className="mt-2 w-full justify-between px-5"
+              >
+                <span>
+                  {submitting
+                    ? language === 'hi'
+                      ? 'कृपया प्रतीक्षा करें…'
+                      : 'Please wait…'
+                    : mode === 'signin'
+                      ? t.enterDemo
+                      : mode === 'signup'
+                        ? language === 'hi'
+                          ? 'खाता बनाएँ'
+                          : 'Create account'
+                        : language === 'hi'
+                          ? 'सत्यापित करें और साइन इन करें'
+                          : 'Verify & sign in'}
+                </span>
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
               </Button>
             </form>
 
+            {error && (
+              <p
+                role="alert"
+                className="mt-3 break-words text-[13px] leading-[18px] text-[var(--color-urgent)]"
+              >
+                {error}
+              </p>
+            )}
+
+            {notice && (
+              <p
+                role="status"
+                className="mt-3 break-words text-[13px] leading-[18px] text-[var(--color-olive-muted)]"
+              >
+                {notice}
+              </p>
+            )}
+
+            {awsMode && (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {mode === 'signin' && (
+                  <Button variant="secondary" size="sm" onClick={() => switchMode('signup')}>
+                    {language === 'hi' ? 'नया खाता बनाएँ' : 'Create an account'}
+                  </Button>
+                )}
+                {mode === 'signup' && (
+                  <Button variant="secondary" size="sm" onClick={() => switchMode('signin')}>
+                    {language === 'hi'
+                      ? 'पहले से खाता है? साइन इन करें'
+                      : 'Already have an account? Sign in'}
+                  </Button>
+                )}
+                {mode === 'confirm' && (
+                  <>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={submitting}
+                      onClick={handleResend}
+                    >
+                      {language === 'hi' ? 'कोड फिर भेजें' : 'Resend code'}
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => switchMode('signin')}>
+                      {language === 'hi' ? 'साइन इन पर लौटें' : 'Back to sign in'}
+                    </Button>
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="mt-6 border-t border-[var(--color-border)] pt-4 text-[12px] text-[var(--color-text-secondary)]">
-              {t.demoNotice}
+              {awsMode
+                ? language === 'hi'
+                  ? 'Amazon Cognito द्वारा सुरक्षित। नए उपयोगकर्ता ईमेल सत्यापन के साथ पंजीकरण कर सकते हैं।'
+                  : 'Secured by Amazon Cognito. New users can register and verify by email.'
+                : t.demoNotice}
             </div>
           </SurfaceCard>
         </section>
