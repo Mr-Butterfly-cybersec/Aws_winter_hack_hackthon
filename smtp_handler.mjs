@@ -1,6 +1,6 @@
 /**
  * Standalone drop-in Lambda handler for direct email alerts via SMTP (Nodemailer)
- * for Ashwini Kumar Shivir (ASH).
+ * for Ashwini Kumar Shivir.
  *
  * NOTE: Placed at repo root intentionally so `backend/` stays untouched.
  * Copy this file to: backend/src/handlers/smtp_alerts.mjs
@@ -97,7 +97,7 @@ function buildHtmlEmail({ memberName, subject, message, priority }) {
       </tr>
       <tr>
         <td style="padding:14px 24px;background:#F6F5F2;font-size:12px;color:#5C5B57;">
-          Sent by Ashwini Kumar Shivir (ASH) via SMTP (Nodemailer).
+          Sent by Ashwini Kumar Shivir via SMTP (Nodemailer).
         </td>
       </tr>
     </table>
@@ -125,7 +125,7 @@ export async function handler(event) {
     body.subject ||
       (priority === 'urgent'
         ? `URGENT SOS Alert: ${memberName}`
-        : `ASH Health Reminder: ${memberName}`)
+        : `Ashwini Kumar Shivir Health Reminder: ${memberName}`)
   )
     .trim()
     .slice(0, 180)
@@ -144,7 +144,7 @@ export async function handler(event) {
       from: `Ashwini Kumar Shivir <${SMTP_FROM_EMAIL}>`,
       to: toEmail,
       subject,
-      text: `[${priority === 'urgent' ? 'URGENT SOS' : 'ASH ALERT'}] ${memberName}\n\n${message}\n\n— Ashwini Kumar Shivir (ASH)`,
+      text: `[${priority === 'urgent' ? 'URGENT SOS' : 'HEALTH ALERT'}] ${memberName}\n\n${message}\n\n— Ashwini Kumar Shivir`,
       html: buildHtmlEmail({ memberName, subject, message, priority }),
     })
 

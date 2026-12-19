@@ -1,6 +1,6 @@
 # BDA Join Guide (`bda_join.md`)
 
-How to connect **Amazon Bedrock Data Automation (BDA)** + optional **Amazon Bedrock (`Converse`)** to the already-built **Ashwini Kumar Shivir (ASH)** frontend.
+How to connect **Amazon Bedrock Data Automation (BDA)** + optional **Amazon Bedrock (`Converse`)** to the already-built **Ashwini Kumar Shivir** frontend.
 
 The frontend now supports:
 - **Store only (no scan)** vs **Scan with BDA & store** right inside the Add Record modal

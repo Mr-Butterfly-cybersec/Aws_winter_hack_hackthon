@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="./assets/logo-light.png" alt="Ashwini Kumar Shivir (ASH)" width="112" />
+  <img src="./assets/logo-light.png" alt="Ashwini Kumar Shivir" width="112" />
 </p>
 
-<h1 align="center">Ashwini Kumar Shivir (ASH)</h1>
+<h1 align="center">Ashwini Kumar Shivir</h1>
 
 <p align="center">
   Unified family health dashboard for medicines, lab reports, doctors, allergies, women’s cycle tracking, senior citizen priority care, emergency SOS, and pet health — built with React, Tailwind CSS, shadcn charts/sidebar, and a plug-and-play AWS serverless backend.

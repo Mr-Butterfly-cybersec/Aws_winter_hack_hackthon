@@ -151,7 +151,7 @@ export function LoginView({
                 {language === 'hi' ? 'अश्विनी कुमार' : 'Ashwini Kumar'}
               </div>
               <div className="font-brand-sub mt-1 text-[11px] text-[var(--color-muted-text)] uppercase">
-                {language === 'hi' ? 'शिविर · ASH' : 'Shivir · ASH'}
+                {language === 'hi' ? 'शिविर' : 'Shivir'}
               </div>
             </div>
           </div>

@@ -1,5 +1,5 @@
 /**
- * Plug-and-play API adapter for Ashwini Kumar Shivir (ASH).
+ * Plug-and-play API adapter for Ashwini Kumar Shivir.
  *
  * - When `VITE_USE_AWS_BACKEND !== 'true'` (default), all calls stay safely local
  *   in React/localStorage so the demo UI never fails without AWS credentials.

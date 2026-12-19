@@ -149,7 +149,7 @@ function SidebarBrand({
     <button
       type="button"
       onClick={onClick}
-      title="Ashwini Kumar Shivir (ASH)"
+      title="Ashwini Kumar Shivir"
       className={cn(
         'flex w-full items-center cursor-pointer overflow-hidden',
         collapsed && 'lg:justify-center'
@@ -929,7 +929,7 @@ export default function App() {
         .sendEmailAlert({
           toEmail,
           memberName: memberLabel,
-          subject: `ASH Health Alert: ${rule.title}`,
+          subject: `Ashwini Kumar Shivir Health Alert: ${rule.title}`,
           message: `Reminder for ${memberLabel} (${rule.triggerType} · ${rule.schedule}): ${rule.title}`,
           priority: rule.triggerType === 'Emergency' ? 'urgent' : 'normal',
         })
@@ -1044,7 +1044,7 @@ export default function App() {
         .sendEmailAlert({
           toEmail: userEmail,
           memberName,
-          subject: urgent ? `URGENT: ${title}` : `ASH Advisory: ${title}`,
+          subject: urgent ? `URGENT: ${title}` : `Ashwini Kumar Shivir Advisory: ${title}`,
           message,
           priority: urgent ? 'urgent' : 'normal',
         })
@@ -1755,7 +1755,7 @@ export default function App() {
         <footer className="ash-sticky-footer pointer-events-none sticky bottom-0 z-20 mt-auto shrink-0 pt-5">
           <div className="pointer-events-auto mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pb-3 text-[11.5px] sm:text-[12px] text-[var(--color-text-secondary)] sm:px-6 lg:px-8">
             <span className="font-brand text-[11.5px] sm:text-[12px] tracking-[0.06em] uppercase text-[var(--color-text)]">
-              {t.brand} ({t.brandShort})
+              {t.brand}
             </span>
             <span className="truncate max-w-full">
               {AWS_ENABLED

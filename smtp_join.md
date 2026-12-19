@@ -1,6 +1,6 @@
 # SMTP (Nodemailer) Email Alerts Join Guide (`smtp_join.md`)
 
-How to connect **AWS Lambda + SMTP (Nodemailer)** direct email alerts to the **Ashwini Kumar Shivir (ASH)** frontend (replaces AWS SES — no SES sandbox or domain verification needed).
+How to connect **AWS Lambda + SMTP (Nodemailer)** direct email alerts to the **Ashwini Kumar Shivir** frontend (replaces AWS SES — no SES sandbox or domain verification needed).
 
 The frontend already calls:
 - `POST /alerts/email` — sends real email via Nodemailer SMTP (if not deployed yet, it falls back cleanly to a crisp **DEMO** notification banner on the dashboard).
@@ -33,7 +33,7 @@ npm install nodemailer
 For **Gmail** (easiest for hackathons):
 1. Turn on **2-Step Verification** on the Google account you want to send from.
 2. Go to **Google Account → Security → App passwords**.
-3. Create an app password named `ASH Alerts` and copy the 16-character password (no spaces).
+3. Create an app password named `Ashwini Alerts` and copy the 16-character password (no spaces).
 4. Use:
    - `SMTP_HOST`: `smtp.gmail.com`
    - `SMTP_PORT`: `465`
@@ -144,7 +144,7 @@ curl -s -X POST "$API/alerts/email" \
   -d '{
     "toEmail": "recipient@example.com",
     "memberName": "Sunita",
-    "subject": "ASH Health Reminder: Evening BP Tablet",
+    "subject": "Health Reminder: Evening BP Tablet",
     "message": "Time for Evening BP tablet (8:30 PM).",
     "priority": "normal"
   }'

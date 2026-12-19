@@ -60,7 +60,7 @@ export function BrandMark({
               compact ? 'text-[8.5px]' : 'text-[9.5px]'
             )}
           >
-            {isHi ? 'शिविर · ASH' : 'Shivir · ASH'}
+            {isHi ? 'शिविर' : 'Shivir'}
           </span>
         </span>
       )}

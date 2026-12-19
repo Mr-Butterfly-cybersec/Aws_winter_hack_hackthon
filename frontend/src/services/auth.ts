@@ -1,5 +1,5 @@
 /**
- * Minimal browser-only Amazon Cognito auth for the ASH frontend.
+ * Minimal browser-only Amazon Cognito auth for the Ashwini Kumar Shivir frontend.
  * Uses the Cognito Identity Provider REST API directly (no extra npm packages).
  *
  * Requires the SAM stack outputs:

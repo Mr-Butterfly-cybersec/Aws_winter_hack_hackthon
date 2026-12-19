@@ -3,7 +3,7 @@ import type { Language } from '../types/health'
 export const TRANSLATIONS: Record<Language, Record<string, string>> = {
   en: {
     brand: 'Ashwini Kumar Shivir',
-    brandShort: 'ASH',
+    brandShort: 'Shivir',
     tagline: 'One calm place for every family member’s care',
     demoNotice: 'Frontend demo · Local browser state · AWS backend pending',
     loginTitle: 'Care for your whole household in one dashboard',
@@ -179,7 +179,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
   },
   hi: {
     brand: 'अश्विनी कुमार शिविर',
-    brandShort: 'ASH',
+    brandShort: 'Shivir',
     tagline: 'पूरे परिवार की सेहत के लिए एक शांत डैशबोर्ड',
     demoNotice: 'फ्रंटएंड डेमो · लोकल ब्राउज़र डेटा · AWS बैकएंड अगला चरण',
     loginTitle: 'पूरे परिवार की देखभाल एक ही डैशबोर्ड में',

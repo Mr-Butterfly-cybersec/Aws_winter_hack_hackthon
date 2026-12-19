@@ -1,6 +1,6 @@
 /**
  * Standalone drop-in Lambda handler for Amazon Bedrock Data Automation (BDA)
- * + optional Amazon Bedrock Converse normalization for Ashwini Kumar Shivir (ASH).
+ * + optional Amazon Bedrock Converse normalization for Ashwini Kumar Shivir.
  *
  * NOTE: Placed at repo root intentionally so `backend/` stays untouched.
  * Copy this file to: backend/src/handlers/extract.mjs

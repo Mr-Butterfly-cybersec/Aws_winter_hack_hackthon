@@ -1,6 +1,6 @@
 # Mail Handler Setup Guide (`mail_explain.md`)
 
-A simple, step-by-step guide for connecting **direct email alerts** in **Ashwini Kumar Shivir (ASH)** using **AWS Lambda + SMTP (Nodemailer)**.
+A simple, step-by-step guide for connecting **direct email alerts** in **Ashwini Kumar Shivir** using **AWS Lambda + SMTP (Nodemailer)**.
 
 > **Why Nodemailer SMTP instead of AWS SES?**
 > AWS SES starts in sandbox mode and requires domain/recipient verification. **Nodemailer + SMTP** (e.g., Gmail App Password, Outlook, Zoho, Brevo, or Mailtrap) sends real HTML emails to any address immediately — no sandbox approval needed.
@@ -22,7 +22,7 @@ Content-Type: application/json
 {
   "toEmail": "family-member@example.com",
   "memberName": "Sunita",
-  "subject": "ASH Health Alert: Evening BP tablet",
+  "subject": "Health Alert: Evening BP tablet",
   "message": "Reminder for Sunita: Evening BP tablet at 8:30 PM.",
   "priority": "normal"
 }
@@ -82,7 +82,7 @@ npm install nodemailer
 1. Open the Google account you want to send emails from.
 2. Turn on **2-Step Verification** (*Google Account → Security → 2-Step Verification*).
 3. Go to **Google Account → Security → App passwords**.
-4. Create a new password named `ASH Alerts`.
+4. Create a new password named `Ashwini Alerts`.
 5. Copy the **16-character password** (remove spaces).
 
 Use these values:
@@ -198,7 +198,7 @@ curl -s -X POST "$API/alerts/email" \
   -d '{
     "toEmail": "recipient@example.com",
     "memberName": "Sunita",
-    "subject": "ASH Health Alert: Evening BP Tablet",
+    "subject": "Health Alert: Evening BP Tablet",
     "message": "Time for Evening BP tablet (8:30 PM).",
     "priority": "normal"
   }'
