@@ -27,6 +27,7 @@ import {
 import { BrandLogoIcon, BrandMark } from './components/ui/BrandMark'
 import { FloatingBubbles } from './components/ui/FloatingBubbles'
 import { SnowOverlay } from './components/ui/SnowOverlay'
+import { GlowFrame, WINTER_BLUE_COLORS } from './components/ui/glow'
 import { ashApi, configureAuthTokenProvider, setActiveHouseholdId, toE164Phone } from './services/api'
 import { getIdToken, restoreSession, signIn, signOut } from './services/auth'
 import { Button, Field, Input, Modal } from './components/ui/primitives'
@@ -1208,6 +1209,41 @@ export default function App() {
           <SidebarGroup label={prefs.language === 'hi' ? 'विशेष देखभाल मोड' : 'Care modes'}>
             {careModesNav.map((item) => {
               const Icon = item.icon
+              if (item.id === 'winter') {
+                const isActive = section === 'winter'
+                return (
+                  <GlowFrame
+                    key={item.id}
+                    colors={WINTER_BLUE_COLORS}
+                    mode="rotate"
+                    blur="soft"
+                    duration={4.5}
+                    borderWidth={1.5}
+                    className="my-0.5 rounded-[15px]"
+                  >
+                    <SidebarMenuButton
+                      active={isActive}
+                      icon={
+                        <Icon
+                          className={cn(
+                            'h-4 w-4',
+                            isActive ? 'text-[#7DD3FC]' : 'text-[#0EA5E9]'
+                          )}
+                          strokeWidth={1.9}
+                        />
+                      }
+                      label={item.label}
+                      onClick={() => setSection(item.id)}
+                      className={cn(
+                        'rounded-[13.5px]',
+                        isActive
+                          ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
+                          : 'bg-[var(--color-surface-solid)] text-[var(--color-text)] hover:bg-[var(--color-surface-solid)]'
+                      )}
+                    />
+                  </GlowFrame>
+                )
+              }
               return (
                 <SidebarMenuButton
                   key={item.id}
