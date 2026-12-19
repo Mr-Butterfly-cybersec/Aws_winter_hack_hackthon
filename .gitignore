@@ -24,8 +24,11 @@ coverage/
 .env
 .env.*
 !.env.example
-*.pem
-*.key
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+backend/.env
+
 
 # Logs & caches
 *.log
@@ -52,9 +55,21 @@ Desktop.ini
 
 # AWS SAM / Amplify build artifacts
 .aws-sam/
-**/.aws-sam/
+backend/.aws-sam/
 samconfig.toml
-**/samconfig.toml
-**/node_modules/
-**/dist/
-*.tsbuildinfo
+samconfig.yaml
+backend/samconfig.toml
+backend/samconfig.yaml
+packaged.yaml
+*.zip
+
+
+# Node & Vite Build Outputs
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+dist/
+frontend/dist/
+backend/dist/
+.vite/
+*.log
