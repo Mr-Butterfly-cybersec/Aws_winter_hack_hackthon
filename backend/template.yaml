@@ -39,6 +39,47 @@ Parameters:
     Default: en_IN
     Description: Amazon Lex V2 default locale (en_IN or hi_IN)
 
+  SmtpHost:
+    Type: String
+    Default: 'smtp.gmail.com'
+    Description: SMTP server hostname
+
+  SmtpPort:
+    Type: String
+    Default: '465'
+    Description: SMTP port (465 for SSL, 587 for STARTTLS)
+
+  SmtpUser:
+    Type: String
+    Default: ''
+    Description: SMTP login email / username (e.g., Gmail address)
+
+  SmtpPass:
+    Type: String
+    NoEcho: true
+    Default: ''
+    Description: SMTP password or 16-character Google App Password
+
+  SmtpFromEmail:
+    Type: String
+    Default: ''
+    Description: Sender email address (defaults to SmtpUser if blank)
+
+  BdaProjectArn:
+    Type: String
+    Default: ''
+    Description: Amazon Bedrock Data Automation Project ARN
+
+  BdaProfileArn:
+    Type: String
+    Default: 'arn:aws:bedrock:ap-south-1:923193102623:data-automation-profile/apac.data-automation-v1'
+    Description: Amazon Bedrock Data Automation Profile ARN
+
+  BedrockModelId:
+    Type: String
+    Default: 'apac.amazon.nova-lite-v1:0'
+    Description: Bedrock Converse model/inference profile ID for lab report normalization and fallback
+
 Globals:
   Function:
     Runtime: nodejs22.x
@@ -217,6 +258,15 @@ Resources:
         "POST /alerts/sos":
           ThrottlingBurstLimit: 2
           ThrottlingRateLimit: 1
+        "POST /alerts/email":
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+        "POST /reports/email":
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+        "POST /records/extract":
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
         "POST /voice/interpret":
           ThrottlingBurstLimit: 5
           ThrottlingRateLimit: 2
@@ -348,13 +398,22 @@ Resources:
     Properties:
       CodeUri: .
       Handler: src/handlers/alerts.handler
+      Timeout: 20
       Environment:
         Variables:
           TABLE_NAME: !Ref AshHealthTable
+          BUCKET_NAME: !Ref AshDocumentsBucket
           ALERTS_TOPIC_ARN: !Ref AshAlertsTopic
+          SMTP_HOST: !Ref SmtpHost
+          SMTP_PORT: !Ref SmtpPort
+          SMTP_USER: !Ref SmtpUser
+          SMTP_PASS: !Ref SmtpPass
+          SMTP_FROM_EMAIL: !Ref SmtpFromEmail
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref AshHealthTable
+        - S3ReadPolicy:
+            BucketName: !Ref AshDocumentsBucket
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AshAlertsTopic.TopicName
         - Statement:
@@ -381,6 +440,113 @@ Resources:
           Properties:
             ApiId: !Ref AshHttpApi
             Path: /alerts/logs
+            Method: GET
+
+  SmtpAlertsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/smtp_alerts.handler
+      Timeout: 20
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AshHealthTable
+          BUCKET_NAME: !Ref AshDocumentsBucket
+          SMTP_HOST: !Ref SmtpHost
+          SMTP_PORT: !Ref SmtpPort
+          SMTP_USER: !Ref SmtpUser
+          SMTP_PASS: !Ref SmtpPass
+          SMTP_FROM_EMAIL: !Ref SmtpFromEmail
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AshHealthTable
+        - S3ReadPolicy:
+            BucketName: !Ref AshDocumentsBucket
+      Events:
+        SendEmailAlert:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AshHttpApi
+            Path: /alerts/email
+            Method: POST
+        SendHealthReportEmail:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AshHttpApi
+            Path: /reports/email
+            Method: POST
+
+  ExtractRecordFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/extract.handler
+      Timeout: 60
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AshHealthTable
+          BUCKET_NAME: !Ref AshDocumentsBucket
+          BDA_PROJECT_ARN: !Ref BdaProjectArn
+          BDA_PROFILE_ARN: !Ref BdaProfileArn
+          BDA_STAGE: LIVE
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          BEDROCK_REGION: !Ref AWS::Region
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AshHealthTable
+        - S3CrudPolicy:
+            BucketName: !Ref AshDocumentsBucket
+        - Statement:
+            - Sid: BedrockDataAutomationAndConverse
+              Effect: Allow
+              Action:
+                - bedrock:InvokeDataAutomation
+                - bedrock:InvokeDataAutomationAsync
+                - bedrock:GetDataAutomationStatus
+                - bedrock:GetDataAutomationProject
+                - bedrock:ListDataAutomationProjects
+                - bedrock:InvokeModel
+              Resource:
+                - !Sub arn:aws:bedrock:*:${AWS::AccountId}:data-automation-project/*
+                - !Sub arn:aws:bedrock:*:${AWS::AccountId}:data-automation-profile/*
+                - arn:aws:bedrock:*:*:inference-profile/*
+                - arn:aws:bedrock:*::foundation-model/*
+      Events:
+        StartExtraction:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AshHttpApi
+            Path: /records/extract
+            Method: POST
+        GetExtractionByRecord:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AshHttpApi
+            Path: /records/extract
+            Method: GET
+        GetExtractionStatus:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AshHttpApi
+            Path: /records/extract/{jobId}
+            Method: GET
+        BdaAnalyzeAlias:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AshHttpApi
+            Path: /bda/analyze
+            Method: POST
+        RecordsAnalyzeAlias:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AshHttpApi
+            Path: /records/analyze
+            Method: POST
+        BdaStatusAlias:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AshHttpApi
+            Path: /bda/status/{invocationId}
             Method: GET
 
   LexVoiceFunction:
@@ -466,3 +632,11 @@ Outputs:
   AlexaWebhookUrl:
     Description: Paste into Alexa Developer Console -> Endpoint (HTTPS)
     Value: !Sub https://${AshHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}/alexa/webhook
+
+  BdaProjectArn:
+    Description: Amazon Bedrock Data Automation Project ARN
+    Value: !Ref BdaProjectArn
+
+  BdaProfileArn:
+    Description: Amazon Bedrock Data Automation Profile ARN
+    Value: !Ref BdaProfileArn
