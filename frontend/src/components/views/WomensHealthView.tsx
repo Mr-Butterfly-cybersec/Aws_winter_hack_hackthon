@@ -44,7 +44,7 @@ export function WomensHealthView({
     }
   }, [selectedMemberId])
 
-  const [startDate, setStartDate] = useState('2026-12-19')
+  const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [periodDays, setPeriodDays] = useState('5')
   const [flow, setFlow] = useState<CycleLog['flow']>('Medium')
   const [mood, setMood] = useState<CycleLog['mood']>('Steady')
@@ -66,7 +66,7 @@ export function WomensHealthView({
       ? Math.round(memberLogs.reduce((acc, c) => acc + c.periodDays, 0) / memberLogs.length)
       : 5
 
-  const todayIso = '2026-12-19'
+  const todayIso = new Date().toISOString().slice(0, 10)
   const rawDay = latest ? Math.max(1, daysBetween(latest.startDate, todayIso) + 1) : 1
   const cycleDay = ((rawDay - 1) % avgLength) + 1
   const nextPredicted = latest ? addDays(latest.startDate, avgLength) : addDays(todayIso, 14)

@@ -24,6 +24,7 @@ export interface FamilyMember {
   heightCm?: number
   priority: boolean
   isSenior: boolean
+  criticalCare?: boolean
   womensTracking: boolean
   phone: string
   emergencyContact: string
@@ -81,6 +82,8 @@ export interface MedicalRecord {
   s3Key?: string
   summary: string
   markers?: LabMarker[]
+  scanStatus?: 'none' | 'scanned' | 'failed'
+  extractedAt?: string
 }
 
 export interface Doctor {
@@ -125,6 +128,8 @@ export interface VitalPoint {
   sugar?: number
   heartRate?: number
   weight?: number
+  spo2?: number
+  temperatureF?: number
   adherence?: number
 }
 
@@ -140,6 +145,15 @@ export interface CycleLog {
   notes?: string
 }
 
+export interface AlexaDevice {
+  id: string
+  name: string
+  room: string
+  deviceId?: string
+  endpointUrl?: string
+  configured: boolean
+}
+
 export interface AlertRule {
   id: string
   memberId: string
@@ -148,8 +162,10 @@ export interface AlertRule {
   schedule: string
   alexaEnabled: boolean
   smsEnabled: boolean
+  emailEnabled?: boolean
   alexaDevice: string
   smsTarget: string
+  emailTarget?: string
   enabled: boolean
 }
 
@@ -157,13 +173,14 @@ export interface AlertLogEntry {
   id: string
   timestamp: string
   memberName: string
-  channel: 'Alexa' | 'SMS' | 'Alexa + SMS'
+  channel: 'Alexa' | 'SMS' | 'Email' | 'Alexa + SMS'
   message: string
-  status: 'Simulated' | 'Sent' | 'Acknowledged'
+  status: 'Simulated' | 'Demo' | 'Sent' | 'Acknowledged'
 }
 
 export type AppSection =
   | 'overview'
+  | 'family'
   | 'medicines'
   | 'records'
   | 'doctors'
@@ -172,6 +189,8 @@ export type AppSection =
   | 'alerts'
   | 'womens'
   | 'senior'
+  | 'critical'
+  | 'winter'
 
 export type ThemeMode = 'light' | 'dark' | 'contrast'
 export type FontChoice = 'editorial' | 'sans' | 'accessible' | 'serif'

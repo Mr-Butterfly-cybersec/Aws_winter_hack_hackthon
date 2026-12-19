@@ -52,10 +52,11 @@ export function MedicinesView({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) return
+    const destMemberId = memberId || members[0]?.id
+    if (!name.trim() || !destMemberId) return
     onAddMedicine({
       id: uid('med'),
-      memberId: memberId || members[0].id,
+      memberId: destMemberId,
       name: name.trim(),
       dosage: dosage.trim() || '1 tablet',
       frequency: frequency.trim() || 'Once daily',

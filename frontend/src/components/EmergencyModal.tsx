@@ -9,6 +9,7 @@ interface EmergencyModalProps {
   onClose: () => void
   t: Record<string, string>
   language: Language
+  awsMode?: boolean
   members: FamilyMember[]
   initialMemberId: string
   allergies: Allergy[]
@@ -22,6 +23,7 @@ export function EmergencyModal({
   onClose,
   t,
   language,
+  awsMode = false,
   members,
   initialMemberId,
   allergies,
@@ -149,13 +151,19 @@ export function EmergencyModal({
               <div className="mt-0.5 text-[15px] font-medium text-[var(--color-text)]">
                 {member.emergencyContact}
               </div>
-              <a
-                href={`tel:${member.emergencyPhone}`}
-                className="mt-1 inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--color-urgent)] underline"
-              >
-                <Phone className="h-3.5 w-3.5" />
-                {member.emergencyPhone}
-              </a>
+              {member.emergencyPhone ? (
+                <a
+                  href={`tel:${member.emergencyPhone}`}
+                  className="mt-1 inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--color-urgent)] underline"
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                  {member.emergencyPhone}
+                </a>
+              ) : (
+                <p className="mt-1 text-[13px] text-[var(--color-muted-text)]">
+                  {language === 'hi' ? 'कोई आपातकालीन फ़ोन दर्ज नहीं है।' : 'No emergency phone recorded.'}
+                </p>
+              )}
             </div>
             <div>
               <div className="text-[12px] font-medium text-[var(--color-muted-text)]">
@@ -229,7 +237,17 @@ export function EmergencyModal({
           </div>
           <Button variant="urgent" onClick={handleSos}>
             <Radio className="h-4 w-4" />
-            {sosSent ? t.sosSent : t.broadcastSos}
+            {sosSent
+              ? awsMode
+                ? language === 'hi'
+                  ? 'आपातकालीन अलर्ट (Demo) दिखाया गया'
+                  : 'Emergency alert triggered (Demo + Email)'
+                : t.sosSent
+              : awsMode
+                ? language === 'hi'
+                  ? 'आपातकालीन SOS अलर्ट भेजें'
+                  : 'Trigger Emergency SOS Alert'
+                : t.broadcastSos}
           </Button>
         </div>
       </div>

@@ -107,7 +107,9 @@ export function SeniorModeView({
         <SurfaceCard className="p-5">
           <div className="text-[13px] font-medium text-[var(--color-muted-text)]">{t.latestVitals}</div>
           <div className="font-editorial mt-2 text-[34px] leading-[38px] tabular-nums text-[var(--color-text)]">
-            {latestVital ? `${latestVital.systolic}/${latestVital.diastolic}` : '—'}
+            {latestVital?.systolic && latestVital?.diastolic
+              ? `${latestVital.systolic}/${latestVital.diastolic}`
+              : '—'}
           </div>
           <div className="mt-1 text-[14px] text-[var(--color-muted-text)]">
             Blood pressure · Sugar {latestVital?.sugar ?? '—'} mg/dL
@@ -156,7 +158,12 @@ export function SeniorModeView({
         </div>
 
         <div className="grid gap-3">
-          {seniorMeds.map((med) => (
+          {seniorMeds.length === 0 ? (
+            <div className="rounded-[12px] bg-[var(--color-control-bg)] px-4 py-6 text-center text-[15px] text-[var(--color-muted-text)]">
+              No active medicines logged for {language === 'hi' ? senior.nameHi : senior.name} yet.
+            </div>
+          ) : (
+            seniorMeds.map((med) => (
             <div
               key={med.id}
               className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-background)] p-4"
@@ -183,7 +190,8 @@ export function SeniorModeView({
                 )}
               </Button>
             </div>
-          ))}
+          ))
+          )}
         </div>
       </SurfaceCard>
     </div>

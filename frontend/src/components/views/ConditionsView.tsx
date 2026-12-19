@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertTriangle, Plus, Stethoscope } from 'lucide-react'
+import { AlertTriangle, Plus, Stethoscope, Trash2 } from 'lucide-react'
 import { Badge, Button, Field, Input, Modal, Select, SurfaceCard, Textarea } from '../ui/primitives'
 import { formatShortDate, uid } from '../../lib/utils'
 import type { Allergy, Condition, FamilyMember, Language } from '../../types/health'
@@ -12,7 +12,9 @@ interface ConditionsViewProps {
   allergies: Allergy[]
   conditions: Condition[]
   onAddAllergy: (a: Allergy) => void
+  onDeleteAllergy?: (id: string) => void
   onAddCondition: (c: Condition) => void
+  onDeleteCondition?: (id: string) => void
 }
 
 export function ConditionsView({
@@ -23,7 +25,9 @@ export function ConditionsView({
   allergies,
   conditions,
   onAddAllergy,
+  onDeleteAllergy,
   onAddCondition,
+  onDeleteCondition,
 }: ConditionsViewProps) {
   const [openAllergy, setOpenAllergy] = useState(false)
   const [openCondition, setOpenCondition] = useState(false)
@@ -41,6 +45,7 @@ export function ConditionsView({
   const [treatment, setTreatment] = useState('')
   const [doctorName, setDoctorName] = useState('')
   const [nextReview, setNextReview] = useState('')
+  const [conNotes, setConNotes] = useState('')
 
   const filteredAllergies =
     selectedMemberId === 'all'
@@ -55,10 +60,11 @@ export function ConditionsView({
 
   const submitAllergy = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!allergen.trim()) return
+    const destMemberId = algMem || members[0]?.id
+    if (!allergen.trim() || !destMemberId) return
     onAddAllergy({
       id: uid('alg'),
-      memberId: algMem || members[0].id,
+      memberId: destMemberId,
       allergen: allergen.trim(),
       type: algType,
       severity,
@@ -72,19 +78,22 @@ export function ConditionsView({
 
   const submitCondition = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!conName.trim()) return
+    const destMemberId = conMem || members[0]?.id
+    if (!conName.trim() || !destMemberId) return
     onAddCondition({
       id: uid('con'),
-      memberId: conMem || members[0].id,
+      memberId: destMemberId,
       name: conName.trim(),
       status: conStatus,
       diagnosedYear: new Date().getFullYear(),
       currentTreatment: treatment.trim() || 'Under clinician guidance',
       doctorName: doctorName.trim() || 'Family Physician',
       nextReview: nextReview || undefined,
+      notes: conNotes.trim() || undefined,
     })
     setConName('')
     setTreatment('')
+    setConNotes('')
     setOpenCondition(false)
   }
 
@@ -131,6 +140,11 @@ export function ConditionsView({
             {t.allergiesHeading}
           </h2>
         </div>
+        {filteredAllergies.length === 0 ? (
+          <SurfaceCard className="p-8 text-center text-[14px] text-[var(--color-muted-text)]">
+            No allergies recorded yet.
+          </SurfaceCard>
+        ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filteredAllergies.map((a) => {
             const mem = getMember(a.memberId)
@@ -143,9 +157,21 @@ export function ConditionsView({
                       {a.type} · Since {a.diagnosedYear}
                     </p>
                   </div>
-                  <Badge tone={a.severity === 'Severe' ? 'urgent' : a.severity === 'Moderate' ? 'neutral' : 'outline'}>
-                    {a.severity}
-                  </Badge>
+                  <div className="flex items-center gap-1.5">
+                    <Badge tone={a.severity === 'Severe' ? 'urgent' : a.severity === 'Moderate' ? 'neutral' : 'outline'}>
+                      {a.severity}
+                    </Badge>
+                    {onDeleteAllergy && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteAllergy(a.id)}
+                        aria-label={t.delete}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--color-muted-text)] hover:bg-[var(--color-urgent-soft)] hover:text-[var(--color-urgent)] cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <p className="mt-3 text-[13px] leading-[19px] text-[var(--color-muted-text)]">
                   {a.reaction}
@@ -159,6 +185,7 @@ export function ConditionsView({
             )
           })}
         </div>
+        )}
       </section>
 
       {/* Conditions & Current Treatment */}
@@ -170,6 +197,11 @@ export function ConditionsView({
           </h2>
         </div>
 
+        {filteredConditions.length === 0 ? (
+          <SurfaceCard className="p-8 text-center text-[14px] text-[var(--color-muted-text)]">
+            No ongoing conditions recorded yet.
+          </SurfaceCard>
+        ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {filteredConditions.map((c) => {
             const mem = getMember(c.memberId)
@@ -184,9 +216,21 @@ export function ConditionsView({
                       {mem ? (language === 'hi' ? mem.nameHi : mem.name) : ''} · Since {c.diagnosedYear} · {c.doctorName}
                     </p>
                   </div>
-                  <Badge tone={c.status === 'Managed' ? 'olive' : c.status === 'Active' ? 'neutral' : 'outline'}>
-                    {c.status}
-                  </Badge>
+                  <div className="flex items-center gap-1.5">
+                    <Badge tone={c.status === 'Managed' ? 'olive' : c.status === 'Active' ? 'neutral' : 'outline'}>
+                      {c.status}
+                    </Badge>
+                    {onDeleteCondition && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteCondition(c.id)}
+                        aria-label={t.delete}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--color-muted-text)] hover:bg-[var(--color-urgent-soft)] hover:text-[var(--color-urgent)] cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="mt-4 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-background)] p-3.5 text-[13px]">
@@ -202,6 +246,7 @@ export function ConditionsView({
             )
           })}
         </div>
+        )}
       </section>
 
       <Modal open={openAllergy} onClose={() => setOpenAllergy(false)} title={t.addAllergy}>
@@ -276,6 +321,9 @@ export function ConditionsView({
               <Input type="date" value={nextReview} onChange={(e) => setNextReview(e.target.value)} />
             </Field>
           </div>
+          <Field label="Notes (optional)">
+            <Textarea value={conNotes} onChange={(e) => setConNotes(e.target.value)} placeholder="Triggers, precautions, or clinician comments..." />
+          </Field>
           <div className="flex justify-end gap-2 border-t border-[var(--color-border)] pt-4">
             <Button variant="secondary" onClick={() => setOpenCondition(false)}>{t.cancel}</Button>
             <Button variant="primary" type="submit">{t.save}</Button>

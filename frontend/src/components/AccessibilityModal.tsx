@@ -31,7 +31,7 @@ export function AccessibilityModal({
 }: AccessibilityModalProps) {
   const optionClass = (active: boolean) =>
     cn(
-      'g2-control flex flex-col items-start px-3.5 py-2.5 text-left transition-all duration-200 cursor-pointer',
+      'g2-control flex flex-col items-start px-3 py-2 text-left transition-all duration-200 cursor-pointer',
       active
         ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-[var(--shadow-control)]'
         : 'bg-[var(--color-control-bg)] text-[var(--color-text)] hover:bg-[var(--color-control-hover)]'
@@ -51,7 +51,7 @@ export function AccessibilityModal({
           : 'Adjust language, theme contrast, font pairing, and reading scale.'
       }
     >
-      <div className="grid gap-6">
+      <div className="grid gap-4">
         {/* Language */}
         <section>
           <p className="mb-2 text-[12px] font-medium text-[var(--color-muted-text)]">

@@ -85,7 +85,7 @@ export function Sidebar({
       <aside
         data-collapsed={collapsed ? 'true' : 'false'}
         className={cn(
-          'g2-sidebar hidden lg:flex lg:flex-col shrink-0 sticky top-3 my-3 ml-3 h-[calc(100vh-24px)] overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-20',
+          'g2-sidebar hidden lg:flex lg:flex-col shrink-0 self-start sticky top-3 my-3 ml-3 h-[calc(100dvh-24px)] overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-20',
           collapsed ? 'w-[68px]' : 'w-[252px]',
           className
         )}
@@ -241,15 +241,22 @@ export function SidebarMenuButton({
       title={title || label}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'g2-control group flex h-[38px] w-full items-center gap-2.5 px-2.5 text-left text-[13.5px] font-medium transition-all duration-200 cursor-pointer overflow-hidden whitespace-nowrap',
+        'g2-control group flex h-[38px] w-full items-center gap-2.5 px-2.5 text-left text-[13.5px] transition-all duration-200 cursor-pointer overflow-hidden whitespace-nowrap',
         active
-          ? 'bg-[var(--color-surface-solid)] text-[var(--color-text)] shadow-[var(--shadow-control)]'
-          : 'bg-transparent text-[var(--color-muted-text)] hover:bg-[var(--color-control-bg)] hover:text-[var(--color-text)]',
+          ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] font-semibold shadow-[var(--shadow-control)]'
+          : 'bg-transparent font-medium text-[var(--color-muted-text)] hover:bg-[var(--color-control-bg)] hover:text-[var(--color-text)]',
         collapsed && 'lg:justify-center lg:px-0',
         className
       )}
     >
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center">{icon}</span>
+      <span
+        className={cn(
+          'flex h-5 w-5 shrink-0 items-center justify-center',
+          active ? '[&_svg]:stroke-[2.3]' : '[&_svg]:stroke-[2]'
+        )}
+      >
+        {icon}
+      </span>
       <span
         className={cn(
           'flex-1 truncate transition-opacity duration-200',

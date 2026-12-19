@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Camera,
   Check,
@@ -109,6 +110,20 @@ export function OverviewView({
           {selectedMember && (
             <button
               type="button"
+              onClick={() => {
+                onSelectMember('all')
+                onNavigate('family')
+              }}
+              title={t.allFamily}
+              aria-label={t.allFamily}
+              className="g2-control inline-flex h-9 w-9 shrink-0 items-center justify-center bg-[var(--color-control-bg)] text-[var(--color-muted-text)] hover:bg-[var(--color-control-hover)] hover:text-[var(--color-text)] cursor-pointer transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          )}
+          {selectedMember && (
+            <button
+              type="button"
               onClick={() => onEditPhoto(selectedMember)}
               title="Update photo"
               className="group relative shrink-0 cursor-pointer"
@@ -209,14 +224,19 @@ export function OverviewView({
           <dd className="font-editorial mt-1 text-[34px] leading-[36px] tabular-nums text-[var(--color-text)]">
             {filteredAlerts.length}
             <span className="ml-2 font-sans text-[12.5px] font-normal text-[var(--color-text-secondary)]">
-              Alexa & SMS
+              Alexa, SMS & Email
             </span>
           </dd>
         </button>
       </dl>
 
       {/* Main Two-Column Workspace */}
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[1.3fr_0.7fr]">
+      <div
+        className={cn(
+          'grid min-w-0 gap-6',
+          selectedMemberId === 'all' ? 'lg:grid-cols-[1.35fr_0.65fr]' : 'lg:grid-cols-[1.3fr_0.7fr]'
+        )}
+      >
         {/* Daily Medicine List — clean typography, zero badge soup, no strikethrough */}
         <SurfaceCard className="p-5 sm:p-6">
           <div className="mb-3 flex items-baseline justify-between gap-2">
@@ -234,7 +254,11 @@ export function OverviewView({
 
           {filteredMeds.length === 0 ? (
             <p className="py-8 text-center text-[14px] text-[var(--color-muted-text)]">
-              {t.emptyMeds}
+              {selectedMember
+                ? t.emptyMeds
+                : language === 'hi'
+                  ? 'अभी पूरे परिवार के लिए कोई सक्रिय दवा दर्ज नहीं है।'
+                  : 'No active medicines logged for your household yet.'}
             </p>
           ) : (
             <div className="divide-y divide-[var(--color-border)]">
@@ -311,58 +335,94 @@ export function OverviewView({
           )}
         </SurfaceCard>
 
-        {/* Right Column: Family Photos & Next Appointment */}
+        {/* Right Column: Selected Member Details / Next Appointment / Allergies */}
         <div className="grid gap-6 content-start">
-          <SurfaceCard className="p-5">
-            <div className="mb-3 flex items-baseline justify-between">
-              <h2 className="font-editorial text-[22px] leading-[28px] text-[var(--color-text)]">
-                {t.familyMembers}
-              </h2>
-              <span className="text-[12px] text-[var(--color-text-secondary)]">
-                Tap photo to update
-              </span>
-            </div>
-
-            <div className="divide-y divide-[var(--color-border)]">
-              {[...members]
-                .sort((a, b) => Number(b.isSenior) - Number(a.isSenior))
-                .map((m) => (
-                  <div
-                    key={m.id}
-                    className="flex items-center justify-between gap-3 py-2.5"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => onEditPhoto(m)}
-                        title={`Update ${m.name}'s photo`}
-                        className="group relative shrink-0 cursor-pointer"
+          {selectedMember ? (
+            <SurfaceCard className="p-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="font-editorial text-[22px] leading-[28px] text-[var(--color-text)]">
+                  {t.allergiesHeading}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('conditions')}
+                  className="text-[12.5px] font-medium text-[var(--color-muted-text)] underline hover:text-[var(--color-text)] cursor-pointer"
+                >
+                  {t.viewAll}
+                </button>
+              </div>
+              {(() => {
+                const memAllergies = allergies.filter((a) => a.memberId === selectedMember.id)
+                if (memAllergies.length === 0) {
+                  return (
+                    <span className="inline-flex rounded-full bg-[var(--color-control-bg)] px-3 py-1 text-[12.5px] text-[var(--color-text-secondary)]">
+                      {language === 'hi' ? 'कोई एलर्जी दर्ज नहीं' : 'No allergies recorded'}
+                    </span>
+                  )
+                }
+                return (
+                  <div className="flex flex-wrap gap-2">
+                    {memAllergies.map((a) => (
+                      <span
+                        key={a.id}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium',
+                          a.severity === 'Severe'
+                            ? 'bg-[var(--color-urgent-soft)] text-[var(--color-urgent)]'
+                            : 'bg-[var(--color-olive-soft)] text-[var(--color-olive-muted)]'
+                        )}
                       >
-                        <MemberAvatar member={m} size="md" />
-                        <span className="absolute inset-0 flex items-center justify-center rounded-[8px] bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100">
-                          <Camera className="h-3.5 w-3.5" />
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => onSelectMember(m.id)}
-                        className="min-w-0 text-left cursor-pointer"
-                      >
-                        <div className="truncate text-[14px] font-medium text-[var(--color-text)] hover:underline">
-                          {language === 'hi' ? m.nameHi : m.name}
-                        </div>
-                        <div className="text-[12px] text-[var(--color-muted-text)]">
-                          {m.age} yrs · {m.bloodGroup}
-                          {m.isSenior ? ` · ${t.seniorCitizen}` : ''}
-                          {m.relation === 'pet' ? ` · ${m.species || t.pet}` : ''}
-                        </div>
-                      </button>
-                    </div>
+                        {a.severity === 'Severe' && <AlertTriangle className="h-3.5 w-3.5" />}
+                        <span>{a.allergen}</span>
+                        <span className="opacity-75">· {a.severity}</span>
+                      </span>
+                    ))}
                   </div>
-                ))}
-            </div>
-          </SurfaceCard>
+                )
+              })()}
+            </SurfaceCard>
+          ) : (
+            <SurfaceCard className="p-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="font-editorial text-[22px] leading-[28px] text-[var(--color-text)]">
+                  {t.allergiesHeading}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('conditions')}
+                  className="text-[12.5px] font-medium text-[var(--color-muted-text)] underline hover:text-[var(--color-text)] cursor-pointer"
+                >
+                  {t.viewAll}
+                </button>
+              </div>
+              {allergies.length === 0 ? (
+                <p className="text-[13px] text-[var(--color-muted-text)]">
+                  {language === 'hi' ? 'अभी कोई एलर्जी दर्ज नहीं है।' : 'No household allergies recorded yet.'}
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {allergies.map((a) => {
+                    const mem = getMember(a.memberId)
+                    return (
+                      <span
+                        key={a.id}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium',
+                          a.severity === 'Severe'
+                            ? 'bg-[var(--color-urgent-soft)] text-[var(--color-urgent)]'
+                            : 'bg-[var(--color-olive-soft)] text-[var(--color-olive-muted)]'
+                        )}
+                      >
+                        {mem && <MemberAvatar member={mem} size="xs" />}
+                        <span>{a.allergen}</span>
+                        <span className="opacity-75">· {a.severity}</span>
+                      </span>
+                    )
+                  })}
+                </div>
+              )}
+            </SurfaceCard>
+          )}
 
           {nextDoctor && (
             <SurfaceCard className="p-5">

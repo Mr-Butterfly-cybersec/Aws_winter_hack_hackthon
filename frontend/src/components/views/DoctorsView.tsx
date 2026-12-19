@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Calendar, MapPin, PawPrint, Phone, Plus } from 'lucide-react'
+import { Calendar, MapPin, PawPrint, Phone, Plus, Trash2 } from 'lucide-react'
 import { Badge, Button, Field, Input, Modal, Select, SurfaceCard, Textarea } from '../ui/primitives'
 import { formatShortDate, uid } from '../../lib/utils'
 import type { Doctor, FamilyMember, Language } from '../../types/health'
@@ -11,6 +11,7 @@ interface DoctorsViewProps {
   selectedMemberId: string
   doctors: Doctor[]
   onAddDoctor: (doc: Doctor) => void
+  onDeleteDoctor?: (id: string) => void
 }
 
 export function DoctorsView({
@@ -20,6 +21,7 @@ export function DoctorsView({
   selectedMemberId,
   doctors,
   onAddDoctor,
+  onDeleteDoctor,
 }: DoctorsViewProps) {
   const [openAdd, setOpenAdd] = useState(false)
   const [name, setName] = useState('')
@@ -40,14 +42,15 @@ export function DoctorsView({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) return
+    const destMemberId = memberId || members[0]?.id
+    if (!name.trim() || !destMemberId) return
     onAddDoctor({
       id: uid('doc'),
       name: name.trim(),
       specialty: specialty.trim() || 'General Physician',
       clinic: clinic.trim() || 'Local Clinic',
       phone: phone.trim() || '+91 11 4000 0000',
-      memberIds: [memberId || members[0].id],
+      memberIds: [destMemberId],
       nextAppointment: nextAppointment || undefined,
       nextReason: nextReason.trim() || undefined,
       notes: notes.trim() || undefined,
@@ -74,29 +77,52 @@ export function DoctorsView({
             {t.doctorsSubtitle}
           </p>
         </div>
-        <Button variant="primary" onClick={() => setOpenAdd(true)}>
+        <Button
+          variant="primary"
+          onClick={() => {
+            setMemberId(selectedMemberId === 'all' ? members[0]?.id || '' : selectedMemberId)
+            setOpenAdd(true)
+          }}
+        >
           <Plus className="h-4 w-4" />
           {t.addDoctor}
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {filtered.map((doc) => (
-          <SurfaceCard key={doc.id} className="flex flex-col justify-between gap-4 p-5">
-            <div>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="font-editorial text-[24px] leading-[30px] text-[var(--color-text)]">
-                    {doc.name}
-                  </h3>
-                  <p className="mt-0.5 text-[13px] text-[var(--color-muted-text)]">{doc.specialty}</p>
+      {filtered.length === 0 ? (
+        <SurfaceCard className="p-10 text-center text-[14px] text-[var(--color-muted-text)]">
+          No doctors added yet. Click <strong>{t.addDoctor}</strong> to save a physician or vet and upcoming appointment.
+        </SurfaceCard>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {filtered.map((doc) => (
+            <SurfaceCard key={doc.id} className="flex flex-col justify-between gap-4 p-5">
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-editorial text-[24px] leading-[30px] text-[var(--color-text)]">
+                      {doc.name}
+                    </h3>
+                    <p className="mt-0.5 text-[13px] text-[var(--color-muted-text)]">{doc.specialty}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {doc.isVet && (
+                      <Badge tone="outline">
+                        <PawPrint className="h-3 w-3" /> Vet
+                      </Badge>
+                    )}
+                    {onDeleteDoctor && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteDoctor(doc.id)}
+                        aria-label={t.delete}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--color-muted-text)] hover:bg-[var(--color-urgent-soft)] hover:text-[var(--color-urgent)] cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-                {doc.isVet && (
-                  <Badge tone="outline">
-                    <PawPrint className="h-3 w-3" /> Vet
-                  </Badge>
-                )}
-              </div>
 
               <div className="mt-4 grid gap-2 text-[13px] text-[var(--color-muted-text)]">
                 <div className="flex items-center gap-2">
@@ -141,8 +167,9 @@ export function DoctorsView({
               )}
             </div>
           </SurfaceCard>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       <Modal open={openAdd} onClose={() => setOpenAdd(false)} title={t.addDoctor}>
         <form onSubmit={handleSubmit} className="grid gap-4">

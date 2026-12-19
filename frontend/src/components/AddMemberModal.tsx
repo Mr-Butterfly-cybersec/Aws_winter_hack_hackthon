@@ -27,6 +27,7 @@ export function AddMemberModal({ open, onClose, t, onAdd }: AddMemberModalProps)
   const [emergencyPhone, setEmergencyPhone] = useState('')
   const [primaryDoctor, setPrimaryDoctor] = useState('')
   const [isSenior, setIsSenior] = useState(false)
+  const [criticalCare, setCriticalCare] = useState(false)
   const [womensTracking, setWomensTracking] = useState(false)
   const [notes, setNotes] = useState('')
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined)
@@ -66,12 +67,13 @@ export function AddMemberModal({ open, onClose, t, onAdd }: AddMemberModalProps)
       bloodGroup: bloodGroup.trim() || 'Unknown',
       species: relation === 'pet' ? species.trim() || 'Dog' : undefined,
       weightKg: Number(weightKg) || 60,
-      priority: seniorFlag,
+      priority: seniorFlag || criticalCare,
       isSenior: seniorFlag,
+      criticalCare,
       womensTracking: relation !== 'pet' && sex === 'female' && womensTracking,
-      phone: phone.trim() || '+91 98100 00000',
+      phone: phone.trim(),
       emergencyContact: emergencyContact.trim() || 'Household caregiver',
-      emergencyPhone: emergencyPhone.trim() || '+91 98100 41200',
+      emergencyPhone: emergencyPhone.trim(),
       primaryDoctor: primaryDoctor.trim() || 'Family Physician',
       notes: notes.trim() || undefined,
       initials,
@@ -80,6 +82,13 @@ export function AddMemberModal({ open, onClose, t, onAdd }: AddMemberModalProps)
 
     setName('')
     setNameHi('')
+    setPhone('')
+    setEmergencyContact('')
+    setEmergencyPhone('')
+    setPrimaryDoctor('')
+    setCriticalCare(false)
+    setIsSenior(false)
+    setWomensTracking(false)
     setNotes('')
     setPhotoUrl(undefined)
     onClose()
@@ -113,7 +122,7 @@ export function AddMemberModal({ open, onClose, t, onAdd }: AddMemberModalProps)
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-medium text-[var(--color-text)]">Member photo</p>
             <p className="mt-0.5 text-[12px] text-[var(--color-muted-text)]">
-              Optional portrait saved locally in your browser.
+              Optional portrait for quick recognition in the family dashboard.
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
               <input
@@ -239,6 +248,15 @@ export function AddMemberModal({ open, onClose, t, onAdd }: AddMemberModalProps)
                 className="h-4 w-4 accent-[var(--color-accent)]"
               />
               <span>Senior priority care</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-[14px] text-[var(--color-text)]">
+              <input
+                type="checkbox"
+                checked={criticalCare}
+                onChange={(e) => setCriticalCare(e.target.checked)}
+                className="h-4 w-4 accent-[var(--color-urgent)]"
+              />
+              <span>Critical Care monitoring</span>
             </label>
             {sex === 'female' && (
               <label className="flex cursor-pointer items-center gap-2 text-[14px] text-[var(--color-text)]">

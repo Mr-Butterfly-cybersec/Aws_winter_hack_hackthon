@@ -134,7 +134,7 @@ export function LoginView({
           >
             {language === 'en' ? 'हिंदी' : 'English'}
           </Button>
-          <Button variant="secondary" size="sm" onClick={onOpenSettings}>
+          <Button variant="secondary" size="sm" onClick={onOpenSettings} aria-label={t.displaySettings}>
             <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />
             <span className="hidden sm:inline">{t.displaySettings}</span>
           </Button>
@@ -226,7 +226,11 @@ export function LoginView({
           <SurfaceCard className="p-6 sm:p-8">
             <h2 className="font-editorial text-[30px] leading-[36px] text-[var(--color-text)]">
               {mode === 'signin'
-                ? t.signIn
+                ? awsMode
+                  ? language === 'hi'
+                    ? 'साइन इन करें'
+                    : 'Sign in'
+                  : t.signIn
                 : mode === 'signup'
                   ? language === 'hi'
                     ? 'खाता बनाएँ'
@@ -237,11 +241,15 @@ export function LoginView({
             </h2>
             <p className="mt-2 text-[14px] leading-[20px] text-[var(--color-muted-text)]">
               {mode === 'signin'
-                ? t.demoHint
+                ? awsMode
+                  ? language === 'hi'
+                    ? 'अपने परिवार के स्वास्थ्य डैशबोर्ड तक पहुँचने के लिए साइन इन करें।'
+                    : 'Sign in with your email and password to access your private family workspace.'
+                  : t.demoHint
                 : mode === 'signup'
                   ? language === 'hi'
-                    ? 'AWS वर्कस्पेस के लिए अपने ईमेल से पंजीकरण करें।'
-                    : 'Register with your email to use the AWS-backed workspace.'
+                    ? 'नया परिवार खाता बनाने के लिए अपने ईमेल से पंजीकरण करें।'
+                    : 'Register with your email to create your private family health workspace.'
                   : `Enter the code sent to ${email || 'your email'} to activate your account.`}
             </p>
 
@@ -301,7 +309,11 @@ export function LoginView({
                       ? 'कृपया प्रतीक्षा करें…'
                       : 'Please wait…'
                     : mode === 'signin'
-                      ? t.enterDemo
+                      ? awsMode
+                        ? language === 'hi'
+                          ? 'साइन इन करें'
+                          : 'Sign in'
+                        : t.enterDemo
                       : mode === 'signup'
                         ? language === 'hi'
                           ? 'खाता बनाएँ'
