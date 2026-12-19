@@ -49,3 +49,12 @@ Desktop.ini
 
 # Local AI / agent tooling (remove if you want to share skills with teammates)
 .agents/
+
+# AWS SAM / Amplify build artifacts
+.aws-sam/
+**/.aws-sam/
+samconfig.toml
+**/samconfig.toml
+**/node_modules/
+**/dist/
+*.tsbuildinfo
