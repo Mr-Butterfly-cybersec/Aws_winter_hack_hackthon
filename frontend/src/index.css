@@ -563,7 +563,7 @@
 }
 
 /* =========================================================
-   Seamless Sticky Header & Footer Fades (Zero Box Cut Lines)
+   Seamless Sticky Header Fade (Zero Box Cut Lines)
    ========================================================= */
 .ash-sticky-header {
   background: linear-gradient(
@@ -575,18 +575,7 @@
   border: none;
 }
 
-.ash-sticky-footer {
-  background: linear-gradient(
-    to top,
-    var(--color-background) 0%,
-    color-mix(in srgb, var(--color-background) 82%, transparent) 55%,
-    color-mix(in srgb, var(--color-background) 0%, transparent) 100%
-  );
-  border: none;
-}
-
-[data-theme="contrast"] .ash-sticky-header,
-[data-theme="contrast"] .ash-sticky-footer {
+[data-theme="contrast"] .ash-sticky-header {
   background: var(--color-background);
 }
 

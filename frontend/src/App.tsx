@@ -1786,20 +1786,6 @@ export default function App() {
             />
           )}
         </main>
-
-        {/* Seamless fading sticky footer — zero box border or cut line */}
-        <footer className="ash-sticky-footer pointer-events-none sticky bottom-0 z-20 mt-auto shrink-0 pt-5">
-          <div className="pointer-events-auto mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pb-3 text-[11.5px] sm:text-[12px] text-[var(--color-text-secondary)] sm:px-6 lg:px-8">
-            <span className="font-brand text-[11.5px] sm:text-[12px] tracking-[0.06em] uppercase text-[var(--color-text)]">
-              {t.brand}
-            </span>
-            <span className="truncate max-w-full">
-              {AWS_ENABLED
-                ? 'Connected to AWS · Cognito · DynamoDB · S3 · BDA / SMTP ready'
-                : t.demoNotice}
-            </span>
-          </div>
-        </footer>
       </SidebarInset>
 
       {/* Modals */}
@@ -2006,7 +1992,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="panel-enter fixed bottom-14 left-1/2 z-50 -translate-x-1/2 rounded-[14px] bg-[var(--color-accent)] px-4 py-2 text-[13px] font-medium text-[var(--color-on-accent)] shadow-[var(--shadow-modal)] whitespace-nowrap"
+          className="panel-enter fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-[14px] bg-[var(--color-accent)] px-4 py-2 text-[13px] font-medium text-[var(--color-on-accent)] shadow-[var(--shadow-modal)] whitespace-nowrap"
         >
           {toast}
         </div>
