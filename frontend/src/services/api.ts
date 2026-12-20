@@ -13,6 +13,7 @@ export const AWS_CONFIG = {
   apiBaseUrl: (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, ''),
   userPoolId: import.meta.env.VITE_COGNITO_USER_POOL_ID || '',
   userPoolClientId: import.meta.env.VITE_COGNITO_CLIENT_ID || '',
+  ocrFallbackUrl: (import.meta.env.VITE_OCR_FALLBACK_URL || 'http://localhost:8787').replace(/\/$/, ''),
 }
 
 export type EntityName =
@@ -484,4 +485,38 @@ export const ashApi = {
 
   getLatestExtraction: (recordId: string) =>
     request<ExtractionJobResponse>(`/records/extract?recordId=${encodeURIComponent(recordId)}`),
+
+  // Local Baidu Unlimited-OCR fallback (zero AWS dependency — used automatically if BDA fails)
+  extractWithUnlimitedOcr: async (payload: {
+    file: File | Blob
+    fileName: string
+    contentType?: string
+    memberId: string
+    memberName?: string
+    recordId: string
+  }): Promise<ExtractionJobResponse> => {
+    const fileBase64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result || ''))
+      reader.onerror = () => reject(new Error('Could not read file for local OCR.'))
+      reader.readAsDataURL(payload.file)
+    })
+    const res = await fetch(`${AWS_CONFIG.ocrFallbackUrl}/ocr/extract`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fileBase64,
+        fileName: payload.fileName,
+        contentType: payload.contentType || payload.file.type || '',
+        memberId: payload.memberId,
+        memberName: payload.memberName,
+        recordId: payload.recordId,
+      }),
+    })
+    if (!res.ok) {
+      const txt = await res.text().catch(() => res.statusText)
+      throw new Error(`Unlimited-OCR ${res.status}: ${txt}`)
+    }
+    return res.json() as Promise<ExtractionJobResponse>
+  },
 }

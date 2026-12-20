@@ -93,6 +93,8 @@ export function RecordsView({
   onAddMedicine,
 }: RecordsViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const fallbackFileInputRef = useRef<HTMLInputElement>(null)
+  const fileCacheRef = useRef<Map<string, File>>(new Map())
   const pollTimerRef = useRef<number | null>(null)
   const activeJobTokenRef = useRef(0)
 
@@ -204,6 +206,92 @@ export function RecordsView({
     setExtractSource(data.source || 'Amazon Bedrock Data Automation')
   }
 
+  const runUnlimitedOcrFallback = async (
+    rec: MedicalRecord,
+    token: number,
+    explicitFile?: File,
+    priorBdaError?: string
+  ) => {
+    setExtracting(true)
+    setExtractStatusText(
+      language === 'hi'
+        ? 'BDA अनुपलब्ध — Baidu Unlimited-OCR से स्कैन किया जा रहा है…'
+        : priorBdaError
+        ? 'BDA unavailable — falling back to Baidu Unlimited-OCR…'
+        : 'Scanning with Baidu Unlimited-OCR (local fallback)…'
+    )
+
+    try {
+      let fileToScan: File | Blob | undefined = explicitFile || fileCacheRef.current.get(rec.id)
+      let scanFileName = explicitFile?.name || rec.fileName || 'report.pdf'
+      let scanContentType = explicitFile?.type || ''
+
+      if (!fileToScan && (rec.s3Key || rec.fileUrl)) {
+        try {
+          let fetchUrl = rec.fileUrl || ''
+          if (rec.s3Key && ashApi.isEnabled()) {
+            const refreshed = await ashApi.getViewUrl(rec.s3Key)
+            fetchUrl = refreshed.viewUrl
+          }
+          if (fetchUrl) {
+            const blobRes = await fetch(fetchUrl)
+            if (blobRes.ok) {
+              fileToScan = await blobRes.blob()
+              scanContentType = fileToScan.type || scanContentType
+            }
+          }
+        } catch {
+          // If S3 CORS prevents direct blob fetch, ask user to pick the local file
+        }
+      }
+
+      if (!fileToScan) {
+        if (activeJobTokenRef.current !== token) return
+        setExtracting(false)
+        setExtractStatusText('')
+        setExtractError(
+          priorBdaError
+            ? `${priorBdaError} — To run the local Baidu Unlimited-OCR fallback, click "Pick file for Unlimited-OCR" below.`
+            : 'Click "Pick file for Unlimited-OCR" below to scan this document locally.'
+        )
+        return
+      }
+
+      const assignedMember = getMember(rec.memberId)
+      const ocrRes = await ashApi.extractWithUnlimitedOcr({
+        file: fileToScan,
+        fileName: scanFileName,
+        contentType: scanContentType,
+        memberId: rec.memberId,
+        memberName: assignedMember?.name,
+        recordId: rec.id,
+      })
+
+      if (activeJobTokenRef.current !== token) return
+      if (ocrRes.status === 'COMPLETED' && ocrRes.extracted) {
+        setExtractError('')
+        applyExtractedToForm(rec, {
+          ...ocrRes.extracted,
+          memberId: ocrRes.memberId || ocrRes.extracted.memberId || rec.memberId,
+        })
+        setExtracting(false)
+        setExtractStatusText('')
+        return
+      }
+      throw new Error(ocrRes.error || 'Unlimited-OCR did not return extracted data.')
+    } catch (ocrErr) {
+      if (activeJobTokenRef.current !== token) return
+      setExtracting(false)
+      setExtractStatusText('')
+      const ocrMsg = ocrErr instanceof Error ? ocrErr.message : 'Local OCR server unavailable.'
+      setExtractError(
+        priorBdaError
+          ? `BDA failed and local Unlimited-OCR fallback is offline (${ocrMsg}). Start ocr_fallback/start.ps1 or enter markers manually below.`
+          : `Local Unlimited-OCR fallback failed (${ocrMsg}). Start ocr_fallback/start.ps1 or enter markers manually below.`
+      )
+    }
+  }
+
   const openReviewModal = (rec: MedicalRecord, runBda: boolean) => {
     stopPolling()
     const token = activeJobTokenRef.current + 1
@@ -254,12 +342,7 @@ export function RecordsView({
     }
 
     if (!rec.s3Key || !ashApi.isEnabled()) {
-      setExtracting(false)
-      setExtractError(
-        language === 'hi'
-          ? 'स्वचालित BDA स्कैन के लिए AWS S3 पर अपलोड की गई फ़ाइल चाहिए। आप नीचे मार्कर जोड़ सकते हैं या JSON पेस्ट कर सकते हैं।'
-          : 'Automatic BDA extraction requires a file uploaded to AWS S3. You can still add markers below or paste extracted JSON.'
-      )
+      void runUnlimitedOcrFallback(rec, token)
       return
     }
 
@@ -281,7 +364,6 @@ export function RecordsView({
       })
       .then((startRes) => {
         if (activeJobTokenRef.current !== token) return
-        // Always guard that returned job belongs to this record/member when provided
         if (startRes.recordId && startRes.recordId !== rec.id) {
           throw new Error('Extraction response did not match the selected record.')
         }
@@ -301,9 +383,12 @@ export function RecordsView({
           return
         }
         if (startRes.status === 'FAILED') {
-          onUpdateRecord?.(rec.id, { scanStatus: 'failed' })
-          setExtracting(false)
-          setExtractError(startRes.error || 'BDA extraction job failed.')
+          void runUnlimitedOcrFallback(
+            rec,
+            token,
+            undefined,
+            startRes.error || 'BDA extraction job failed.'
+          )
           return
         }
 
@@ -320,10 +405,11 @@ export function RecordsView({
           }
           if (Date.now() - startedAt > 90_000) {
             stopPolling()
-            onUpdateRecord?.(rec.id, { scanStatus: 'failed' })
-            setExtracting(false)
-            setExtractError(
-              'Extraction is taking longer than expected. You can retry the scan, paste JSON, or save without scanning.'
+            void runUnlimitedOcrFallback(
+              rec,
+              token,
+              undefined,
+              'BDA extraction timed out.'
             )
             return
           }
@@ -346,30 +432,29 @@ export function RecordsView({
               setExtractStatusText('')
             } else if (statusRes.status === 'FAILED') {
               stopPolling()
-              onUpdateRecord?.(rec.id, { scanStatus: 'failed' })
-              setExtracting(false)
-              setExtractError(statusRes.error || 'BDA extraction failed for this file.')
+              void runUnlimitedOcrFallback(
+                rec,
+                token,
+                undefined,
+                statusRes.error || 'BDA extraction failed for this file.'
+              )
             }
           } catch (pollErr) {
             if (activeJobTokenRef.current !== token) return
             stopPolling()
-            onUpdateRecord?.(rec.id, { scanStatus: 'failed' })
-            setExtracting(false)
-            setExtractError(
-              pollErr instanceof Error ? pollErr.message : 'Could not check extraction status.'
+            void runUnlimitedOcrFallback(
+              rec,
+              token,
+              undefined,
+              pollErr instanceof Error ? pollErr.message : 'BDA status check failed.'
             )
           }
         }, 3000)
       })
       .catch((err) => {
         if (activeJobTokenRef.current !== token) return
-        setExtracting(false)
         const msg = err instanceof Error ? err.message : 'BDA endpoint unavailable.'
-        setExtractError(
-          /404|Failed to fetch|NetworkError/i.test(msg)
-            ? 'Automatic report scanning is not enabled on this server yet. You can enter lab markers manually or paste extracted JSON below to update the graphs right away.'
-            : msg
-        )
+        void runUnlimitedOcrFallback(rec, token, undefined, msg)
       })
   }
 
@@ -466,6 +551,9 @@ export function RecordsView({
     }
 
     onAddRecord(newRecord)
+    if (selectedFile) {
+      fileCacheRef.current.set(newRecord.id, selectedFile)
+    }
     setExpandedId(newRecord.id)
 
     const shouldScanAfterSave = Boolean(selectedFile && uploadMode === 'scan')
@@ -1351,19 +1439,68 @@ export function RecordsView({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-4">
-              {extractRecord?.s3Key && ashApi.isEnabled() ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  type="button"
-                  onClick={() => openReviewModal(extractRecord, true)}
-                >
-                  <ScanText className="h-3.5 w-3.5" />
-                  Retry BDA scan
-                </Button>
-              ) : (
-                <span />
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fallbackFileInputRef}
+                  type="file"
+                  accept=".pdf,image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    if (f && extractRecord) {
+                      fileCacheRef.current.set(extractRecord.id, f)
+                      stopPolling()
+                      const token = activeJobTokenRef.current + 1
+                      activeJobTokenRef.current = token
+                      void runUnlimitedOcrFallback(extractRecord, token, f)
+                    }
+                    e.target.value = ''
+                  }}
+                />
+                {extractRecord && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    type="button"
+                    onClick={() => {
+                      if (!extractRecord) return
+                      if (fileCacheRef.current.has(extractRecord.id) || extractRecord.s3Key) {
+                        stopPolling()
+                        const token = activeJobTokenRef.current + 1
+                        activeJobTokenRef.current = token
+                        void runUnlimitedOcrFallback(extractRecord, token)
+                      } else {
+                        fallbackFileInputRef.current?.click()
+                      }
+                    }}
+                  >
+                    <ScanText className="h-3.5 w-3.5" />
+                    Scan with Unlimited-OCR
+                  </Button>
+                )}
+                {extractRecord?.s3Key && ashApi.isEnabled() && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    type="button"
+                    onClick={() => openReviewModal(extractRecord, true)}
+                  >
+                    <ScanText className="h-3.5 w-3.5" />
+                    Retry BDA scan
+                  </Button>
+                )}
+                {extractRecord && !fileCacheRef.current.has(extractRecord.id) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    onClick={() => fallbackFileInputRef.current?.click()}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    Pick file
+                  </Button>
+                )}
+              </div>
               <div className="flex gap-2">
                 <Button variant="secondary" type="button" onClick={closeReviewModal}>
                   {t.cancel}
