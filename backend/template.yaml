@@ -1,8 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: >
-  Ashwini Kumar Shivir (ASH) - Plug-and-play AWS Serverless Backend.
-  100% Native Visual Wiring in AWS Infrastructure Composer + Amplify Ready.
+Description: |
+  Ashwini Kumar Shivir (ASH) - Plug-and-play AWS Serverless Backend. 100% Native Visual Wiring in AWS Infrastructure Composer + Amplify Ready.
 
 Parameters:
   StageName:
@@ -17,12 +16,14 @@ Parameters:
   AllowedOrigin:
     Type: String
     Default: '*'
-    Description: Amplify app URL (e.g., https://main.xxxx.amplifyapp.net) or http://localhost:5173
+    Description: Amplify app URL (e.g., https://main.xxxx.amplifyapp.net) or
+      http://localhost:5173
 
   DefaultHouseholdId:
     Type: String
     Default: demo-household
-    Description: Fallback household ID used by alexa.mjs when Alexa Account Linking is not configured
+    Description: Fallback household ID used by alexa.mjs when Alexa Account Linking
+      is not configured
 
   LexBotId:
     Type: String
@@ -41,7 +42,7 @@ Parameters:
 
   SmtpHost:
     Type: String
-    Default: 'smtp.gmail.com'
+    Default: smtp.gmail.com
     Description: SMTP server hostname
 
   SmtpPort:
@@ -72,13 +73,14 @@ Parameters:
 
   BdaProfileArn:
     Type: String
-    Default: 'arn:aws:bedrock:ap-south-1:923193102623:data-automation-profile/apac.data-automation-v1'
+    Default: arn:aws:bedrock:ap-south-1:923193102623:data-automation-profile/apac.data-automation-v1
     Description: Amazon Bedrock Data Automation Profile ARN
 
   BedrockModelId:
     Type: String
-    Default: 'apac.amazon.nova-lite-v1:0'
-    Description: Bedrock Converse model/inference profile ID for lab report normalization and fallback
+    Default: apac.amazon.nova-lite-v1:0
+    Description: Bedrock Converse model/inference profile ID for lab report
+      normalization and fallback
 
 Globals:
   Function:
@@ -252,22 +254,22 @@ Resources:
         ThrottlingRateLimit: 25
         DetailedMetricsEnabled: false
       RouteSettings:
-        "POST /alerts/send":
+        POST /alerts/send:
           ThrottlingBurstLimit: 2
           ThrottlingRateLimit: 1
-        "POST /alerts/sos":
+        POST /alerts/sos:
           ThrottlingBurstLimit: 2
           ThrottlingRateLimit: 1
-        "POST /alerts/email":
+        POST /alerts/email:
           ThrottlingBurstLimit: 5
           ThrottlingRateLimit: 2
-        "POST /reports/email":
+        POST /reports/email:
           ThrottlingBurstLimit: 5
           ThrottlingRateLimit: 2
-        "POST /records/extract":
+        POST /records/extract:
           ThrottlingBurstLimit: 5
           ThrottlingRateLimit: 2
-        "POST /voice/interpret":
+        POST /voice/interpret:
           ThrottlingBurstLimit: 5
           ThrottlingRateLimit: 2
 
@@ -509,8 +511,15 @@ Resources:
               Resource:
                 - !Sub arn:aws:bedrock:*:${AWS::AccountId}:data-automation-project/*
                 - !Sub arn:aws:bedrock:*:${AWS::AccountId}:data-automation-profile/*
+                - !Sub arn:aws:bedrock:*:${AWS::AccountId}:data-automation-invocation/*
                 - arn:aws:bedrock:*:*:inference-profile/*
                 - arn:aws:bedrock:*::foundation-model/*
+            - Sid: TextractDocumentOcrFallback
+              Effect: Allow
+              Action:
+                - textract:DetectDocumentText
+                - textract:AnalyzeDocument
+              Resource: '*'
       Events:
         StartExtraction:
           Type: HttpApi
